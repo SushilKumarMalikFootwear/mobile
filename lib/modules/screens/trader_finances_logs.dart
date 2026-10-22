@@ -16,7 +16,6 @@ class TraderFinancesLogs extends StatefulWidget {
 
 class _TraderFinancesLogsState extends State<TraderFinancesLogs> {
   DrawerOptionList list = DrawerOptionList();
-  int flag = 0;
   List<Map<String, dynamic>> _loadAllPages() {
     return [
       {
@@ -37,15 +36,6 @@ class _TraderFinancesLogsState extends State<TraderFinancesLogs> {
     setState(() {});
   }
 
-  refreshChild() {
-    flag++;
-    setState(() {});
-  }
-
-  setConfigList() async {
-    setState(() {});
-  }
-
   int currentPage = 1;
   final GlobalKey<ScaffoldState> scaffoldkey = GlobalKey<ScaffoldState>();
   late List<Map<String, dynamic>> _allPages;
@@ -53,7 +43,6 @@ class _TraderFinancesLogsState extends State<TraderFinancesLogs> {
   void initState() {
     super.initState();
     _allPages = _loadAllPages();
-    setConfigList();
   }
 
   @override
@@ -92,7 +81,6 @@ class _TraderFinancesLogsState extends State<TraderFinancesLogs> {
                 .map((element) => BottomNavigationBarItem(
                     icon: Icon(element['icon']), label: element['title']))
                 .toList()
-            // ]
             ),
       ),
     );

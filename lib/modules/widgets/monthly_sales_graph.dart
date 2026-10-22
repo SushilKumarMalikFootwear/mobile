@@ -52,8 +52,6 @@ class _SalesChartScreenState extends State<SalesChartScreen> {
   List<SalesData> currentYearData = [];
   List<SalesData> previousYearData = [];
 
-  int selectedCurrentYear = DateTime.now().year;
-  int selectedPreviousYear = DateTime.now().year - 1;
 
   String selectedFinancialYear = "";
   List<String> availableFinancialYears = [];

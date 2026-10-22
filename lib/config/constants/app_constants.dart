@@ -12,15 +12,7 @@ abstract class Constants {
   static String returned = 'RETURNED';
   static String delete = 'DELETE';
   static String create = 'CREATE';
-  static bool isBackendStarted = false;
   static Map<String, dynamic> basicHeaders = {'Accept': 'application/json'};
-  static Map<String, String> mongoDbHeaders = {
-    'Content-Type': 'application/json',
-    'Access-Control-Request-Headers': '*',
-    'api-key':
-        'qNt2VxYXcnCBIL2txrJq1aTPoXlzCKG4kFCOBCdOvODzQxV0W106vBQNlf5trY3i',
-    'Accept': 'application/json',
-  };
   static List<String> articleList = [];
   static List<String> vendorList = [];
   static List<String> categoryList = [];
@@ -85,8 +77,6 @@ abstract class ApiUrls {
   static String updateFootwear = '$baseUrl/update_product';
   static String saveInvoice = '$baseUrl/saveInvoice';
   static String updateInvoice = '$baseUrl/updateInvoice';
-  static String mongoDbApiUrl =
-      'https://ap-south-1.aws.data.mongodb-api.com/app/data-rtgjs/endpoint/data/v1/action';
 }
 
 abstract class RouteConstants {
@@ -96,6 +86,7 @@ abstract class RouteConstants {
   static String salesReport = '/sales_report';
   static String monthlySales = '/monthly_sales';
   static String traderFinancesLogs = '/trader_finances_logs';
+  static String salesInsights = '/sales_insights';
 }
 
 abstract class AppBarTitle {
@@ -105,4 +96,5 @@ abstract class AppBarTitle {
   static String salesReport = "Sales Report";
   static String monthlySales = "Monthly Sales";
   static String traderFinancesLogs = "Trader Finances Logs";
+  static String salesInsights = "Sales Insights";
 }

@@ -17,8 +17,6 @@ class Invoices extends StatefulWidget {
 
 class _InvoicesState extends State<Invoices> {
   DrawerOptionList list = DrawerOptionList();
-  int flag = 0;
-  Map<String, List<String>> configList = {};
   List<Map<String, dynamic>> _loadAllPages() {
     return [
       {
@@ -44,7 +42,6 @@ class _InvoicesState extends State<Invoices> {
   }
 
   refreshChild() {
-    flag++;
     setState(() {});
   }
 
@@ -94,7 +91,6 @@ class _InvoicesState extends State<Invoices> {
                 .map((element) => BottomNavigationBarItem(
                     icon: Icon(element['icon']), label: element['title']))
                 .toList()
-            // ]
             ),
       ),
     );

@@ -42,30 +42,4 @@ abstract class ApiClient {
       err;
     }
   }
-
-  put(String url) async {
-    try {
-      _dio.options.headers = Constants.basicHeaders;
-      Response response =
-          await _dio.put(url, options: Options(validateStatus: (status) {
-        return true;
-      }));
-      return jsonDecode(response.toString());
-    } on DioError catch (err) {
-      err;
-    }
-  }
-
-  delete(String url) async {
-    try {
-      _dio.options.headers = Constants.basicHeaders;
-      Response response =
-          await _dio.delete(url, options: Options(validateStatus: (status) {
-        return true;
-      }));
-      return jsonDecode(response.toString());
-    } on DioError catch (err) {
-      err;
-    }
-  }
 }

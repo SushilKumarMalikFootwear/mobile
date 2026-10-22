@@ -27,5 +27,9 @@ class DrawerOptionList {
         name: AppBarTitle.traderFinancesLogs,
         isActive: false,
         route: RouteConstants.traderFinancesLogs),
+    DrawerOption(
+        name: AppBarTitle.salesInsights,
+        isActive: false,
+        route: RouteConstants.salesInsights),
   ];
 }

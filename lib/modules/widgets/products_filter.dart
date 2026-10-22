@@ -28,7 +28,6 @@ class _ProductsFilterState extends State<ProductsFilter> {
   List<String> labelList = [];
   TextEditingController ratingLessThanCtrl = TextEditingController();
   ProductRepository productRepo = ProductRepository();
-  String selectedSizeRange = '';
   String selectedCategory = '';
   String selectedVendor = '';
   bool outOfStock = false;

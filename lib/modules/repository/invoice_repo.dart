@@ -17,16 +17,6 @@ class InvoiceRepository {
     return response;
   }
 
-  String formatToIso8601WithTimezone(DateTime dateTime) {
-    DateTime adjustedDateTime = DateTime.utc(
-      dateTime.year,
-      dateTime.month,
-      dateTime.day,
-    );
-    String isoString = adjustedDateTime.toIso8601String();
-    return isoString;
-  }
-
   Future<Map<String, DailyInvoices>> filterInvoices(
     Map<String, dynamic> filterMap,
   ) async {
@@ -266,6 +256,36 @@ class InvoiceRepository {
     } catch (e) {
       print("Error fetching MTD comparison: $e");
       return Future.value({});
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchSalesInsights({
+    required String startDate,
+    required String endDate,
+    required String soldAt,
+    num? growthPct,
+    bool forceGrowth = false,
+    bool adjustByPace = false,
+  }) async {
+    try {
+      final response = await ApiClient.post(
+        "${ApiUrls.baseUrl}/salesInsights",
+        {
+          'startDate': startDate,
+          'endDate': endDate,
+          'soldAt': soldAt,
+          if (growthPct != null) 'growthPct': growthPct,
+          'forceGrowth': forceGrowth,
+          'adjustByPace': adjustByPace,
+        },
+      );
+      if (response is Map && response['period'] != null) {
+        return Map<String, dynamic>.from(response);
+      }
+      return null;
+    } catch (e) {
+      print("Error fetching sales insights: $e");
+      return null;
     }
   }
 }

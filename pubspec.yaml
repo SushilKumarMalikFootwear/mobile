@@ -36,16 +36,13 @@ dependencies:
   cupertino_icons: ^1.0.8
   firebase_core: ^2.22.0
   another_flushbar: ^1.10.28
-  cloud_firestore: ^4.13.1
   image_picker: ^0.8.5
-  firebase_storage: ^11.5.1
   dio: ^4.0.6
   dropdown_button2: ^2.3.9
   modal_bottom_sheet: ^2.1.2
   flutter_typeahead: ^5.2.0
   d_chart: ^2.6.9
   fl_chart: 0.66.2
-  flutter_dotenv: ^6.0.0
 
 dev_dependencies:
   flutter_test:
@@ -70,8 +67,7 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
-  assets:
-    - .env
+  # assets:
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

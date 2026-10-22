@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/models/product.dart';
-import '../repository/product_repo.dart';
 import '/modules/widgets/drawer.dart';
 import '../../config/constants/app_constants.dart';
 import '../../config/constants/drawer_options_list.dart';
@@ -16,9 +15,7 @@ class ManageProducts extends StatefulWidget {
 }
 
 class _ManageProductsState extends State<ManageProducts> {
-  ProductRepository productRepo = ProductRepository();
   DrawerOptionList list = DrawerOptionList();
-  int flag = 0;
   List<Map<String, dynamic>> _loadAllPages() {
     return [
       {
@@ -37,12 +34,6 @@ class _ManageProductsState extends State<ManageProducts> {
   }
 
   refreshChild() {
-    flag++;
-    setState(() {});
-  }
-
-  setConfigList() async {
-
     setState(() {});
   }
 
@@ -53,7 +44,6 @@ class _ManageProductsState extends State<ManageProducts> {
   void initState() {
     super.initState();
     _allPages = _loadAllPages();
-    setConfigList();
   }
 
   @override
@@ -93,7 +83,6 @@ class _ManageProductsState extends State<ManageProducts> {
                 .map((element) => BottomNavigationBarItem(
                     icon: Icon(element['icon']), label: element['title']))
                 .toList()
-            // ]
             ),
       ),
     );

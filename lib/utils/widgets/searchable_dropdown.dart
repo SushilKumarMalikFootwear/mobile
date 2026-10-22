@@ -53,8 +53,6 @@ class _SearchableDropdownState extends State<SearchableDropdown> {
         widget.controller.text = suggestion;
         widget.onSelect(suggestion.trim());
         FocusScope.of(context).unfocus();
-
-        // setState(() {});
       },
 
       builder: (context, typeAheadController, focusNode) {

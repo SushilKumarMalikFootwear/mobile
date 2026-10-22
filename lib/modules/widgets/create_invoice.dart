@@ -35,7 +35,6 @@ class _CreateInvoiceState extends State<CreateInvoice> {
   TextEditingController sellingPriceCtrl = TextEditingController();
   TextEditingController profitCtrl = TextEditingController();
   TextEditingController descriptionCtrl = TextEditingController();
-  TextEditingController sizeCtrl = TextEditingController();
   TextEditingController articleCtrl = TextEditingController();
   TextEditingController mrpCtrl = TextEditingController();
   bool addInTotalCost = false;

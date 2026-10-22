@@ -33,10 +33,9 @@ class MyDrawer extends StatelessWidget {
             height: 1.5,
             color: const Color.fromARGB(255, 143, 136, 136),
           ),
-          SizedBox(
-            height: 380,
+          Expanded(
             child: ListView.builder(
-                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
                 itemCount: drawerOptions.length,
                 itemBuilder: (context, index) {
                   return Container(

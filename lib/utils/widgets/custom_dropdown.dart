@@ -6,13 +6,11 @@ class CustomDropDown extends StatefulWidget {
       {super.key, required this.value,
       required this.hint,
       required this.onChange,
-      required this.items,
-      this.enabled = true});
+      required this.items});
   final String hint;
   final String? value;
   final Function onChange;
   final List<String> items;
-  final bool enabled;
 
   @override
   State<CustomDropDown> createState() => _CustomDropDownState();
