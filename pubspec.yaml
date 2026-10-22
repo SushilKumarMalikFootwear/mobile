@@ -39,7 +39,7 @@ dependencies:
   image_picker: ^0.8.5
   dio: ^4.0.6
   dropdown_button2: ^2.3.9
-  modal_bottom_sheet: ^2.1.2
+  modal_bottom_sheet: ^3.0.0
   flutter_typeahead: ^5.2.0
   d_chart: ^2.6.9
   fl_chart: 0.66.2
