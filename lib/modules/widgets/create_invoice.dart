@@ -85,7 +85,7 @@ class _CreateInvoiceState extends State<CreateInvoice> {
     invoice.sellingPrice = double.parse(sellingPriceCtrl.text);
     invoice.pendingAmount = double.parse(pendingPaymentCtrl.text);
     invoice.profit = double.parse(profitCtrl.text);
-    invoice.mrp = double.parse(mrpCtrl.text);
+    invoice.mrp = double.tryParse(mrpCtrl.text) ?? 0;
     invoice.description = descriptionCtrl.text;
     if (widget.todo == Constants.create) {
       await invoiceRepo.saveInvoice(invoice);
@@ -186,8 +186,19 @@ class _CreateInvoiceState extends State<CreateInvoice> {
                         }
                       }
                       if (articleList.isEmpty) {
-                        invoice.article = val.toString().split(" : ")[0];
-                        invoice.color = val.toString().split(" : ")[1];
+                        final parts = val.toString().split(" : ");
+                        invoice.article = parts[0];
+                        invoice.color = parts.length > 1 ? parts[1] : '';
+                        // Typed article no longer matches the previously selected product
+                        if (product != null) {
+                          product = null;
+                          invoice.productId = '';
+                          invoice.vendor = '';
+                          sellingPriceCtrl.clear();
+                          costPriceCtrl.clear();
+                          profitCtrl.clear();
+                          mrpCtrl.clear();
+                        }
                         availableSizes = [...Constants.allSizeList];
                         setState(() {});
                       }

@@ -2,80 +2,26 @@ import '../../config/constants/app_constants.dart';
 import '../../utils/services/api_client.dart';
 
 class TraderFinancesLogs {
-  Future<Map<String, Map<String, Map>>> getPendingBills() async {
-    var response = await ApiClient.get(
-      "${ApiUrls.baseUrl}/get_pending_bills",
-    );
-
-    List<dynamic> documents = response;
-    Map<String, Map<String, Map>> result = {};
-
-    for (var doc in documents) {
-      String traderName = doc['trader_name'];
-      String baseDate =
-          DateTime.parse(doc['date']).toLocal().toString().split('.').first;
-
-      result.putIfAbsent(traderName, () => {});
-      if (result[traderName]!.containsKey(baseDate.split(' ').first)) {
-        Map data = result[traderName]![baseDate.split(' ').first]!;
-        result[traderName]!.remove(baseDate.split(' ').first);
-        result[traderName]![baseDate] = doc;
-        result[traderName]!.putIfAbsent(
-          DateTime.parse(data['date']).toLocal().toString().split('.').first,
-          () => data,
-        );
-      } else {
-        result[traderName]![baseDate.split(' ').first] =
-            Map<String, dynamic>.from(doc);
+  /// Returns null on success, otherwise the error message to show.
+  Future<String?> _write(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await ApiClient.post("${ApiUrls.baseUrl}/$path", body);
+      if (response is Map && response['success'] == true) return null;
+      if (response is Map && response['message'] != null) {
+        return response['message'].toString();
       }
-    }
-
-    return result;
-  }
-
-  Future<Map?> saveTraderFinanceLog(Map<String, dynamic> log) async {
-    try {
-      final response = await ApiClient.post("${ApiUrls.baseUrl}/save_log", log);
-      return response;
+      return 'Something went wrong';
     } catch (e) {
-      print("Error saving trader finance log: $e");
-      return null;
+      print("Error in $path: $e");
+      return 'Unable to reach server';
     }
   }
 
-  Future<bool> decreasePendingAmountById({
-    required String id,
-    required double newPendingAmount,
-  }) async {
-    try {
-      final response = await ApiClient.post(
-        "${ApiUrls.baseUrl}/decrease_pending_payment",
-        {
-          "id": id,
-          "newPendingAmount": newPendingAmount,
-        },
-      );
+  Future<String?> createLog(Map<String, dynamic> log) => _write('create_log', log);
 
-      return response["modifiedCount"] != null && response["modifiedCount"] > 0;
-    } catch (e) {
-      print("Error decreasing pending_amount: $e");
-      return false;
-    }
-  }
+  Future<String?> updateLog(Map<String, dynamic> log) => _write('update_log', log);
 
-  Future<double> getLastRunningPendingPayment(String traderName) async {
-    try {
-      final response = await ApiClient.get(
-        "${ApiUrls.baseUrl}/last_pending_amount?trader_name=$traderName",
-      );
-
-      final data = response;
-      return double.parse(data.toString());
-    } catch (e) {
-      print("Error in getLastRunningPendingPayment: $e");
-      return 0;
-    }
-  }
+  Future<String?> deleteLog(String id) => _write('delete_log', {'_id': id});
 
   Future<List<Map<String, dynamic>>> getFilteredTraderFinanceLogs(
       Map<String, dynamic> filterMap) async {

@@ -11,20 +11,4 @@ class TraderFinancesRepository {
       return TraderFinance.fromJson(json);
     }).toList();
   }
-
-  Future<bool> updateTraderTotalCostPrice({
-    required String traderName,
-    required double amountToAdd,
-  }) async {
-    try {
-      final response = await ApiClient.post(
-          "${ApiUrls.baseUrl}/update_total_cost_price",
-          {"traderName": traderName, "costPrice": amountToAdd});
-
-      return response["status"];
-    } catch (e) {
-      print("Error updating trader total_cost_price: $e");
-      return false;
-    }
-  }
 }

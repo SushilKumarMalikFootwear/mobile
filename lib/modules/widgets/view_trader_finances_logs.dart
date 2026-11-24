@@ -3,6 +3,7 @@ import 'package:footwear/modules/repository/trader_finances_logs.dart';
 import 'package:intl/intl.dart';
 
 import '../../utils/widgets/custom_bottom_sheet.dart';
+import 'add_trader_finances_logs.dart';
 import 'tarderFinancesLogsFilter.dart';
 
 class ViewTraderFinacesLogs extends StatefulWidget {
@@ -41,6 +42,7 @@ class _ViewTraderFinacesLogsState extends State<ViewTraderFinacesLogs> {
     if (filterMap['showPendingPayment'] == true) {
       traderWisePendingMap =
           await traderFinancesLogs.getTraderWisePendingPayments();
+      totalPending = 0;
       traderWisePendingMap!.forEach((key, value) {
         totalPending += value;
       });
@@ -49,6 +51,25 @@ class _ViewTraderFinacesLogsState extends State<ViewTraderFinacesLogs> {
     }
 
     setState(() {});
+  }
+
+  void openEditor(Map<String, dynamic> log) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (editorContext) => Scaffold(
+              appBar: AppBar(title: const Text('Edit Entry')),
+              body: AddTraderFinancesLogs(
+                log: log,
+                onSaved: () {
+                  Navigator.pop(editorContext);
+                  getTraderFinancesLogs(filterMap);
+                },
+              ),
+            ),
+      ),
+    );
   }
 
   String formatDate(String isoDate) {
@@ -108,189 +129,193 @@ class _ViewTraderFinacesLogsState extends State<ViewTraderFinacesLogs> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: backgroundColor,
-        floatingActionButton: FloatingActionButton(
-            child: const Icon(Icons.filter_alt_outlined),
-            onPressed: () {
-              customBottomSheet(
-                context,
-                TraderFinancesLogsFilter(
-                  applyFilter: getTraderFinancesLogs,
-                  filterOptions: filterMap,
-                ),
-              );
-            }),
-        body: FutureBuilder<List<Map<String, dynamic>>>(
-          future: future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
-                ),
-              );
-            }
+      backgroundColor: backgroundColor,
+      floatingActionButton: FloatingActionButton(
+        child: const Icon(Icons.filter_alt_outlined),
+        onPressed: () {
+          customBottomSheet(
+            context,
+            TraderFinancesLogsFilter(
+              applyFilter: getTraderFinancesLogs,
+              filterOptions: filterMap,
+            ),
+          );
+        },
+      ),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
+              ),
+            );
+          }
 
-            if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline, size: 48, color: errorColor),
-                    const SizedBox(height: 16),
-                    Text(
-                      "Error loading data",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: errorColor,
-                        fontWeight: FontWeight.w500,
-                      ),
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 48, color: errorColor),
+                  const SizedBox(height: 16),
+                  Text(
+                    "Error loading data",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: errorColor,
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "${snapshot.error}",
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    "${snapshot.error}",
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final logs = snapshot.data ?? [];
+
+          if (logs.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.inbox_outlined, size: 48, color: Colors.grey[400]),
+                  const SizedBox(height: 16),
+                  Text(
+                    "No transactions found",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey[600],
+                      fontWeight: FontWeight.w500,
                     ),
-                  ],
-                ),
-              );
-            }
+                  ),
+                ],
+              ),
+            );
+          }
 
-            final logs = snapshot.data ?? [];
-
-            if (logs.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.inbox_outlined,
-                        size: 48, color: Colors.grey[400]),
-                    const SizedBox(height: 16),
-                    Text(
-                      "No transactions found",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey[600],
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: logs.length +
-                  (traderWisePendingMap != null &&
-                          traderWisePendingMap!.isNotEmpty
-                      ? 1
-                      : 0),
-              itemBuilder: (context, index) {
-                if (traderWisePendingMap != null &&
-                    index == 0 &&
-                    traderWisePendingMap!.isNotEmpty) {
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: warningColor, width: 1),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: warningColor.withOpacity(0.1),
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(8),
-                              topRight: Radius.circular(8),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                "Pending Payments",
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              Text(
-                                formatAmount(totalPending),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            children:
-                                traderWisePendingMap!.entries.map((entry) {
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      entry.key,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    Text(
-                                      formatAmount(entry.value),
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                        color: warningColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                final log = logs[index -
-                    (traderWisePendingMap != null &&
-                            traderWisePendingMap!.isNotEmpty
-                        ? 1
-                        : 0)];
-
-                final type = log['type'] ?? '';
-                final amount = log['amount'] ?? 0;
-                final date = log['date'] ?? '';
-                final trader = log['trader_name'] ?? '';
-                final runningPendingPayment =
-                    log['running_pending_payment'] ?? 0;
-                final statusColor = getStatusColor(log);
-
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount:
+                logs.length +
+                (traderWisePendingMap != null &&
+                        traderWisePendingMap!.isNotEmpty
+                    ? 1
+                    : 0),
+            itemBuilder: (context, index) {
+              if (traderWisePendingMap != null &&
+                  index == 0 &&
+                  traderWisePendingMap!.isNotEmpty) {
                 return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: warningColor, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: warningColor.withOpacity(0.1),
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(8),
+                            topRight: Radius.circular(8),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              "Pending Payments",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                              ),
+                            ),
+                            Text(
+                              formatAmount(totalPending),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children:
+                              traderWisePendingMap!.entries.map((entry) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        entry.key,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      Text(
+                                        formatAmount(entry.value),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                          color: warningColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              final log =
+                  logs[index -
+                      (traderWisePendingMap != null &&
+                              traderWisePendingMap!.isNotEmpty
+                          ? 1
+                          : 0)];
+
+              final type = log['type'] ?? '';
+              final amount = log['amount'] ?? 0;
+              final date = log['date'] ?? '';
+              final trader = log['trader_name'] ?? '';
+              final runningPendingPayment = log['running_pending_payment'] ?? 0;
+              final statusColor = getStatusColor(log);
+              final locked = log['locked'] == true;
+
+              return GestureDetector(
+                onTap: () => openEditor(log),
+                child: Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: cardColor,
@@ -378,12 +403,28 @@ class _ViewTraderFinacesLogsState extends State<ViewTraderFinacesLogs> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  formatDate(date),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                  ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (locked)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 4,
+                                        ),
+                                        child: Icon(
+                                          Icons.lock_outline,
+                                          size: 12,
+                                          color: Colors.grey[600],
+                                        ),
+                                      ),
+                                    Text(
+                                      formatDate(date),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey[600],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -427,10 +468,12 @@ class _ViewTraderFinacesLogsState extends State<ViewTraderFinacesLogs> {
                         ),
                     ],
                   ),
-                );
-              },
-            );
-          },
-        ));
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
   }
 }
