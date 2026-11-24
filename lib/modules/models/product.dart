@@ -18,6 +18,14 @@ class Product {
   bool outOfStock = false;
   bool updated = false;
   String sizeDescription = 'M';
+
+  // ---- Customer website ----
+  bool showOnWebsite = false;
+  String groupKey = '';
+  String websitePrice = ''; // empty = use selling price
+  List<Map<String, String>> websiteMedia = []; // [{type: image|video, url}]
+  List<String> tags = [];
+
   Product();
   Product.fromJSON(Map product) {
     sizeDescription = product['size_description'] ?? 'M';
@@ -40,7 +48,23 @@ class Product {
     updated = product['updated'] ?? false;
     List temp = product['label'] ?? [];
     label = temp.map((e) => e.toString()).toList();
+
+    showOnWebsite = product['show_on_website'] == true;
+    groupKey = (product['group_key'] ?? '').toString();
+    websitePrice = product['website_price'] == null ? '' : product['website_price'].toString();
+    List media = product['website_media'] ?? [];
+    websiteMedia = media
+        .whereType<Map>()
+        .map((m) => {'type': (m['type'] ?? 'image').toString(), 'url': (m['url'] ?? '').toString()})
+        .where((m) => m['url']!.isNotEmpty)
+        .toList();
+    List tagList = product['tags'] ?? [];
+    tags = tagList.map((e) => e.toString()).toList();
   }
+
+  /// The current (internal) photos, without empty slots.
+  List<String> get currentPhotos =>
+      [URL1, URL2].whereType<String>().where((u) => u.trim().isNotEmpty).toList();
 
   Map<String, dynamic> toJSON() {
     return {
@@ -63,6 +87,11 @@ class Product {
       'rating': rating,
       'updated': updated,
       'size_description': sizeDescription,
+      'show_on_website': showOnWebsite,
+      'group_key': groupKey.trim(),
+      'website_price': websitePrice.trim(),
+      'website_media': websiteMedia,
+      'tags': tags,
     };
   }
 }

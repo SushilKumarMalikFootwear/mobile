@@ -1,72 +1,49 @@
-import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as path;
+import '../../config/constants/app_constants.dart';
+import 'api_client.dart';
 
+/// Uploads photos and videos to UploadThing.
+///
+/// The app never holds the UploadThing key: it asks the backend (as the
+/// logged-in admin) for a one-time upload link, then sends the file there.
 class UploadDownload {
-  static const String apiBase = "https://api.uploadthing.com/v6";
-  static const String apiKey =
-      "sk_live_054df1cfe0e890343ef89b3ccdb99a81eeb2adbe0a9179e2522b67877700d6b5"; // 🔴 NEVER COMMIT
-
-  /// Upload image file to UploadThing
-  /// Returns public download URL
-  static Future<String> uploadImage(File file) async {
+  /// Uploads a picked file and returns its public URL.
+  /// Throws an Exception with a readable message if it fails.
+  static Future<String> uploadFile(XFile file) async {
     final bytes = await file.readAsBytes();
-    final fileName = path.basename(file.path);
+    final fileName = path.basename(file.name.isNotEmpty ? file.name : file.path);
+    final mimeType = file.mimeType ?? lookupMimeType(fileName) ?? 'image/jpeg';
 
-    final mimeType = lookupMimeType(file.path) ?? "image/jpeg";
-
-    // 1️⃣ Request presigned upload URL
-    final presignResp = await http.post(
-      Uri.parse("$apiBase/uploadFiles"),
-      headers: {
-        "Content-Type": "application/json",
-        "X-Uploadthing-Api-Key": apiKey,
-      },
-      body: jsonEncode({
-        "files": [
-          {"name": fileName, "size": bytes.length, "type": mimeType},
-        ],
-        "acl": "public-read",
-        "contentDisposition": "inline",
-      }),
-    );
-
-    if (presignResp.statusCode != 200) {
-      throw Exception("UploadThing presign failed");
-    }
-
-    final presignData = jsonDecode(presignResp.body);
-    final uploadInfo = presignData["data"][0];
-
-    final uploadUrl = uploadInfo["url"];
-    final fields = uploadInfo["fields"] ?? {};
-
-    // 2️⃣ Upload file to S3
-    final request = http.MultipartRequest("POST", Uri.parse(uploadUrl));
-
-    // ⚠️ ORDER MATTERS
-    fields.forEach((key, value) {
-      request.fields[key] = value.toString();
+    // 1. Ask the backend for a one-time upload link.
+    final presign = await ApiClient.post(ApiUrls.uploadPresign, {
+      'name': fileName,
+      'size': bytes.length,
+      'type': mimeType,
     });
-
-    request.files.add(
-      http.MultipartFile.fromBytes(
-        "file",
-        bytes,
-        filename: fileName,
-        contentType: http.MediaType.parse(mimeType),
-      ),
-    );
-
-    final uploadResp = await request.send();
-
-    if (uploadResp.statusCode != 204 && uploadResp.statusCode != 201) {
-      throw Exception("UploadThing upload failed");
+    if (presign is! Map || presign['url'] == null) {
+      final msg = presign is Map ? presign['message'] : null;
+      throw Exception(msg ?? 'Could not start the upload. Try again.');
     }
 
-    // 3️⃣ Final public URL
-    return uploadInfo["fileUrl"];
+    // 2. Send the file to that link (field order matters for the storage service).
+    final request = http.MultipartRequest('POST', Uri.parse(presign['url']));
+    final Map fields = presign['fields'] ?? {};
+    fields.forEach((key, value) => request.fields[key.toString()] = value.toString());
+    request.files.add(http.MultipartFile.fromBytes(
+      'file',
+      bytes,
+      filename: fileName,
+      contentType: http.MediaType.parse(mimeType),
+    ));
+    final response = await request.send();
+    if (response.statusCode != 204 && response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception('Upload failed (${response.statusCode}). Try again.');
+    }
+
+    // 3. Public link to the uploaded file.
+    return presign['file_url'] as String;
   }
 }

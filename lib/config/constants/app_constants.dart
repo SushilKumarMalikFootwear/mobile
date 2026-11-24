@@ -77,6 +77,11 @@ abstract class ApiUrls {
   static String updateFootwear = '$baseUrl/update_product';
   static String saveInvoice = '$baseUrl/saveInvoice';
   static String updateInvoice = '$baseUrl/updateInvoice';
+  // Website
+  static String groupKeys = '$baseUrl/get_all_group_keys';
+  static String websiteTags = '$baseUrl/get_all_tags';
+  static String websiteOrders = '$baseUrl/admin/orders';
+  static String uploadPresign = '$baseUrl/admin/uploads/presign';
 }
 
 abstract class RouteConstants {
@@ -87,6 +92,8 @@ abstract class RouteConstants {
   static String monthlySales = '/monthly_sales';
   static String traderFinancesLogs = '/trader_finances_logs';
   static String salesInsights = '/sales_insights';
+  static String websiteOrders = '/website_orders';
+  static String login = '/login';
 }
 
 abstract class AppBarTitle {
@@ -97,4 +104,5 @@ abstract class AppBarTitle {
   static String monthlySales = "Monthly Sales";
   static String traderFinancesLogs = "Trader Finances Logs";
   static String salesInsights = "Sales Insights";
+  static String websiteOrders = "Website Orders";
 }

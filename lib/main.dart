@@ -1,53 +1,46 @@
-import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'config/constants/app_constants.dart';
 import '/config/routes/routes.dart';
-import 'modules/models/product.dart';
-import 'modules/repository/product_repo.dart';
+import 'utils/services/auth_service.dart';
+import 'utils/services/startup.dart';
 
 void main() async {
-  Dio dio = Dio();
-  dio.get(ApiUrls.getConfigList);
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  ProductRepository productRepo = ProductRepository();
-  Map<String, List<String>> configList = await productRepo.getConfigLists();
-  Constants.categoryList = configList['categoryList']!;
-  Constants.vendorList = configList['vendorList']!;
-  Constants.articleList = await productRepo.getAllArticles();
-  Future getAllProducts = productRepo.getAllProducts();
-  getAllProducts.then((value) {
-    List temp = value['footwears'];
-    temp.map((e) {
-      Product product = Product.fromJSON(e);
-      String articleWithColor = "${product.article} : ${product.color}";
-      Constants.articleWithColorList.add(articleWithColor);
-      Constants.articleWithColorToProduct.putIfAbsent(
-        articleWithColor,
-        () => product,
-      );
-    }).toList();
-  });
-  runApp(MyApp());
+  await AuthService.load();
+  // Logged in: load data and open the app. Otherwise start at the login screen.
+  if (AuthService.isLoggedIn) {
+    try {
+      await Startup.loadAppData();
+    } catch (_) {
+      // Expired login (AuthService clears it on 401) or no internet. The app
+      // still opens; an expired login lands on the login screen below.
+    }
+  }
+  runApp(MyApp(startRoute: AuthService.isLoggedIn ? RouteConstants.manageProducts : RouteConstants.login));
 }
 
 class MyApp extends StatelessWidget {
+  final String startRoute;
+  const MyApp({super.key, required this.startRoute});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: AuthService.navigatorKey,
       debugShowCheckedModeBanner: false,
-      initialRoute: RouteConstants.manageProducts,
+      initialRoute: startRoute,
       routes: getRoutes(),
       theme: ThemeData(
         primarySwatch: Colors.blue,
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ButtonStyle(
-            textStyle: MaterialStateProperty.all<TextStyle>(
+            textStyle: WidgetStateProperty.all<TextStyle>(
               TextStyle(color: Colors.white),
             ),
-            backgroundColor: MaterialStateProperty.all<Color>(Colors.blue),
-            foregroundColor: MaterialStateProperty.all<Color>(Colors.white),
+            backgroundColor: WidgetStateProperty.all<Color>(Colors.blue),
+            foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
           ),
         ),
       ),

@@ -8,6 +8,10 @@ class DrawerOptionList {
         isActive: false,
         route: RouteConstants.manageProducts),
     DrawerOption(
+        name: AppBarTitle.websiteOrders,
+        isActive: false,
+        route: RouteConstants.websiteOrders),
+    DrawerOption(
         name: AppBarTitle.invoices,
         isActive: false,
         route: RouteConstants.invoices),

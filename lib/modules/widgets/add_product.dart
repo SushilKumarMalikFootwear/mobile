@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/widgets/select_label.dart';
+import 'package:footwear/modules/widgets/website_fields.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../config/constants/app_constants.dart';
 import '../../utils/services/upload.dart';
@@ -100,6 +100,11 @@ class _AddProductState extends State<AddProduct> {
   }
 
   _addProduct() async {
+    final wp = product.websitePrice.trim();
+    if (wp.isNotEmpty && (double.tryParse(wp) == null || double.parse(wp) <= 0)) {
+      createToast('Website price must be a number above 0, or empty.', ctx);
+      return;
+    }
     product.URL1 = firstPhotoUrl.text;
     if (firstPhotoUrl.text.isEmpty) {
       createToast('Image is not Uploaded yet!!', ctx);
@@ -118,9 +123,16 @@ class _AddProductState extends State<AddProduct> {
     product.description = descCtrl.text;
     product.vendor = vendor.toString();
     product.rating = rating.text;
-    widget.todo == Constants.create
+    final response = widget.todo == Constants.create
         ? await productRepo.add(product.toJSON())
         : await productRepo.update(product.toJSON());
+    // Success responses carry the saved product ("doc" on add, "Product" on update).
+    final saved = response is Map && (response['doc'] != null || response['Product'] != null);
+    if (!saved) {
+      final msg = response is Map ? response['message'] : null;
+      if (mounted) createToast((msg ?? "Couldn't save. Check your internet and try again.").toString(), ctx);
+      return;
+    }
     if (widget.todo == Constants.create && context.mounted) {
       createToast('Product Successfully Added', ctx);
     } else {
@@ -188,17 +200,20 @@ class _AddProductState extends State<AddProduct> {
       setState(() {});
       image = await _picker.pickImage(source: ImageSource.gallery);
       if (image != null) {
-        final File file = File(image!.path);
-        Future<String?> upload = UploadDownload.uploadImage(file);
-        upload.then((String? shot) async {
+        try {
+          final String shot = await UploadDownload.uploadFile(image!);
           photoNumber == 1
-              ? firstPhotoUrl.text = shot ?? ''
-              : secondPhotoUrl.text = shot ?? '';
-          photoNumber == 1
-              ? uploadingFirstImage = false
-              : uploadingSecondImage = false;
-          setState(() {});
-        }).catchError((err) {});
+              ? firstPhotoUrl.text = shot
+              : secondPhotoUrl.text = shot;
+        } catch (err) {
+          if (mounted) {
+            createToast(err.toString().replaceFirst('Exception: ', ''), ctx);
+          }
+        }
+        photoNumber == 1
+            ? uploadingFirstImage = false
+            : uploadingSecondImage = false;
+        if (mounted) setState(() {});
       } else {
         photoNumber == 1
             ? uploadingFirstImage = false
@@ -488,6 +503,11 @@ class _AddProductState extends State<AddProduct> {
             if (secondPhotoUrl.text.isEmpty)
               const Text("Choose Second Image To Upload"),
             const SizedBox(height: 15),
+            WebsiteFields(
+              product: product,
+              sellingPrice: () => sellingPrice.text,
+            ),
+            const SizedBox(height: 10),
             CustomCheckBox(
                 isSelected: product.outOfStock,
                 onClicked: (bool value) {

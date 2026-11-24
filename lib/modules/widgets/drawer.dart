@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../utils/services/auth_service.dart';
 import '../models/drawer_option.dart';
 
 class MyDrawer extends StatelessWidget {
@@ -26,8 +27,8 @@ class MyDrawer extends StatelessWidget {
                   ),
                   accountName: Text(userid.split("@")[0],
                       style: const TextStyle(fontSize: 20)),
-                  accountEmail:
-                      Text(userid, style: const TextStyle(fontSize: 15)))),
+                  accountEmail: Text(AuthService.email ?? userid,
+                      style: const TextStyle(fontSize: 15)))),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 5),
             height: 1.5,
@@ -56,7 +57,16 @@ class MyDrawer extends StatelessWidget {
                     ),
                   );
                 }),
-          )
+          ),
+          SafeArea(
+            top: false,
+            child: ListTile(
+              leading: const Icon(Icons.logout, color: Colors.white),
+              title: const Text('Log out',
+                  style: TextStyle(color: Colors.white, fontSize: 18)),
+              onTap: () => AuthService.logout(),
+            ),
+          ),
         ],
       ),
     );
