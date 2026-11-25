@@ -1,6 +1,8 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../config/constants/app_constants.dart';
 import '../../config/constants/drawer_options_list.dart';
 import '../../utils/widgets/toast.dart';
@@ -21,7 +23,11 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
   final repo = WebsiteOrdersRepository();
   final DrawerOptionList drawerList = DrawerOptionList();
   final TextEditingController searchCtrl = TextEditingController();
-  final money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+  final money = NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 0,
+  );
 
   String status = 'NEW';
   List<WebsiteOrder> orders = [];
@@ -49,7 +55,11 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
     });
     try {
       final next = more ? page + 1 : 1;
-      final res = await repo.list(status: status, search: searchCtrl.text, page: next);
+      final res = await repo.list(
+        status: status,
+        search: searchCtrl.text,
+        page: next,
+      );
       if (!mounted) return;
       setState(() {
         page = next;
@@ -58,7 +68,8 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
         counts = res.byStatus;
       });
     } catch (e) {
-      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted)
+        setState(() => error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) {
         setState(() {
@@ -74,31 +85,54 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Mark ${order.orderNo} as ${WebsiteOrder.statusLabels[newStatus]}?'),
+        title: Text(
+          'Mark ${order.orderNo} as ${WebsiteOrder.statusLabels[newStatus]}?',
+        ),
         content: TextField(
           controller: noteCtrl,
-          decoration: const InputDecoration(labelText: 'Note (optional)', hintText: 'e.g. delivered by Porter'),
+          decoration: const InputDecoration(
+            labelText: 'Note (optional)',
+            hintText: 'e.g. delivered by Porter',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirm')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirm'),
+          ),
         ],
       ),
     );
     if (ok != true) return;
     try {
-      await repo.updateStatus(order.orderNo, newStatus, note: noteCtrl.text.trim());
+      await repo.updateStatus(
+        order.orderNo,
+        newStatus,
+        note: noteCtrl.text.trim(),
+      );
       if (!mounted) return;
-      createToast('${order.orderNo} marked ${WebsiteOrder.statusLabels[newStatus]}', context);
+      createToast(
+        '${order.orderNo} marked ${WebsiteOrder.statusLabels[newStatus]}',
+        context,
+      );
       _load();
     } catch (e) {
-      if (mounted) createToast(e.toString().replaceFirst('Exception: ', ''), context);
+      if (mounted)
+        createToast(e.toString().replaceFirst('Exception: ', ''), context);
     }
   }
 
   Future<void> _open(Uri uri) async {
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
-      createToast('Could not open ${uri.scheme == 'tel' ? 'the dialler' : 'WhatsApp'}', context);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+        mounted) {
+      createToast(
+        'Could not open ${uri.scheme == 'tel' ? 'the dialler' : 'WhatsApp'}',
+        context,
+      );
     }
   }
 
@@ -110,9 +144,15 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: GlossyAppBar(
           title: Text(AppBarTitle.websiteOrders),
-          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'Refresh')],
+          actions: [
+            IconButton(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+            ),
+          ],
         ),
         drawer: Drawer(child: MyDrawer('Sushil', drawerOptions)),
         body: SafeArea(
@@ -139,7 +179,10 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 child: TextField(
                   controller: searchCtrl,
                   textInputAction: TextInputAction.search,
@@ -148,7 +191,9 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
                     hintText: 'Search order no., name or phone',
                     prefixIcon: const Icon(Icons.search),
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -166,21 +211,30 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(error!, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            ElevatedButton(onPressed: _load, child: const Text('Try again')),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: _load, child: const Text('Try again')),
+            ],
+          ),
         ),
       );
     }
     if (orders.isEmpty) {
       return RefreshIndicator(
         onRefresh: _load,
-        child: ListView(children: [
-          const SizedBox(height: 120),
-          Center(child: Text('No ${WebsiteOrder.statusLabels[status]!.toLowerCase()} orders.')),
-        ]),
+        child: ListView(
+          children: [
+            const SizedBox(height: 120),
+            Center(
+              child: Text(
+                'No ${WebsiteOrder.statusLabels[status]!.toLowerCase()} orders.',
+              ),
+            ),
+          ],
+        ),
       );
     }
     return RefreshIndicator(
@@ -195,7 +249,10 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
               child: Center(
                 child: loadingMore
                     ? const CircularProgressIndicator()
-                    : OutlinedButton(onPressed: () => _load(more: true), child: const Text('Load more')),
+                    : OutlinedButton(
+                        onPressed: () => _load(more: true),
+                        child: const Text('Load more'),
+                      ),
               ),
             );
           }
@@ -205,9 +262,32 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
     );
   }
 
+  static const _statusColors = {
+    'NEW': AppColors.blue,
+    'CONFIRMED': Color(0xFF6A3FD1),
+    'DELIVERED': AppColors.success,
+    'CANCELLED': AppColors.danger,
+  };
+
+  Widget _statusPill(String s) {
+    final c = _statusColors[s] ?? AppColors.textMuted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        WebsiteOrder.statusLabels[s] ?? s,
+        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
   Widget _orderCard(WebsiteOrder o) {
     final date = DateFormat('d MMM, h:mm a').format(o.createdAt);
-    final waText = 'Hi ${o.name}, this is N.D. Footwear about your order ${o.orderNo}.';
+    final waText =
+        'Hi ${o.name}, this is N.D. Footwear about your order ${o.orderNo}.';
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -215,40 +295,81 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Text(o.orderNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const Spacer(),
-              Text(date, style: TextStyle(color: Colors.grey[700], fontSize: 13)),
-            ]),
+            Row(
+              children: [
+                Text(
+                  o.orderNo,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _statusPill(o.status),
+                const Spacer(),
+                Text(
+                  date,
+                  style: TextStyle(color: Colors.grey[700], fontSize: 13),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
-            ...o.items.map((it) => Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ...o.items.map(
+              (it) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: SizedBox(
                         width: 44,
                         height: 44,
                         child: it.image != null
-                            ? Image.network(it.image!, fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Container(color: Colors.grey[200]))
-                            : Container(color: Colors.grey[200], child: const Icon(Icons.image_not_supported, size: 18)),
+                            ? Image.network(
+                                it.image!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    Container(color: Colors.grey[200]),
+                              )
+                            : Container(
+                                color: Colors.grey[200],
+                                child: const Icon(
+                                  Icons.image_not_supported,
+                                  size: 18,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('${it.name}\n${it.color} · Size ${it.size} × ${it.quantity}',
-                          style: const TextStyle(fontSize: 14)),
+                      child: Text(
+                        '${it.name}\n${it.color} · Size ${it.size} × ${it.quantity}',
+                        style: const TextStyle(fontSize: 14),
+                      ),
                     ),
-                    Text(money.format(it.price * it.quantity), style: const TextStyle(fontWeight: FontWeight.w500)),
-                  ]),
-                )),
+                    Text(
+                      money.format(it.price * it.quantity),
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             const Divider(),
-            Row(children: [
-              Text('${o.pairs} ${o.pairs == 1 ? 'pair' : 'pairs'}'),
-              const Spacer(),
-              Text('Total ${money.format(o.total)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            ]),
+            Row(
+              children: [
+                Text('${o.pairs} ${o.pairs == 1 ? 'pair' : 'pairs'}'),
+                const Spacer(),
+                Text(
+                  'Total ${money.format(o.total)}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             Text(o.name, style: const TextStyle(fontWeight: FontWeight.w600)),
             Text(o.phone),
@@ -256,33 +377,48 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
             if (o.note != null && o.note!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('Note: ${o.note}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                child: Text(
+                  'Note: ${o.note}',
+                  style: const TextStyle(fontStyle: FontStyle.italic),
+                ),
               ),
             const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 4, children: [
-              OutlinedButton.icon(
-                onPressed: () => _open(Uri.parse('tel:${o.phone}')),
-                icon: const Icon(Icons.call, size: 18),
-                label: const Text('Call'),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _open(Uri.parse('https://wa.me/91${o.phone}?text=${Uri.encodeComponent(waText)}')),
-                icon: const Icon(Icons.chat, size: 18),
-                label: const Text('WhatsApp'),
-              ),
-            ]),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _open(Uri.parse('tel:${o.phone}')),
+                  icon: const Icon(Icons.call, size: 18),
+                  label: const Text('Call'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _open(
+                    Uri.parse(
+                      'https://wa.me/91${o.phone}?text=${Uri.encodeComponent(waText)}',
+                    ),
+                  ),
+                  icon: const Icon(Icons.chat, size: 18),
+                  label: const Text('WhatsApp'),
+                ),
+              ],
+            ),
             const SizedBox(height: 4),
             Wrap(
               spacing: 8,
               children: WebsiteOrder.statuses
                   .where((s) => s != o.status)
-                  .map((s) => TextButton(
-                        onPressed: () => _changeStatus(o, s),
-                        style: TextButton.styleFrom(
-                          foregroundColor: s == 'CANCELLED' ? Colors.red[700] : null,
-                        ),
-                        child: Text('Mark ${WebsiteOrder.statusLabels[s]}'),
-                      ))
+                  .map(
+                    (s) => TextButton(
+                      onPressed: () => _changeStatus(o, s),
+                      style: TextButton.styleFrom(
+                        foregroundColor: s == 'CANCELLED'
+                            ? Colors.red[700]
+                            : null,
+                      ),
+                      child: Text('Mark ${WebsiteOrder.statusLabels[s]}'),
+                    ),
+                  )
                   .toList(),
             ),
           ],

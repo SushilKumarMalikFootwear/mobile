@@ -1,6 +1,8 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
 import 'config/constants/app_constants.dart';
+import 'config/theme/app_theme.dart';
 import '/config/routes/routes.dart';
 import 'utils/services/auth_service.dart';
 import 'utils/services/startup.dart';
@@ -18,7 +20,13 @@ void main() async {
       // still opens; an expired login lands on the login screen below.
     }
   }
-  runApp(MyApp(startRoute: AuthService.isLoggedIn ? RouteConstants.manageProducts : RouteConstants.login));
+  runApp(
+    MyApp(
+      startRoute: AuthService.isLoggedIn
+          ? RouteConstants.manageProducts
+          : RouteConstants.login,
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -32,18 +40,8 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialRoute: startRoute,
       routes: getRoutes(),
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ButtonStyle(
-            textStyle: WidgetStateProperty.all<TextStyle>(
-              TextStyle(color: Colors.white),
-            ),
-            backgroundColor: WidgetStateProperty.all<Color>(Colors.blue),
-            foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
-          ),
-        ),
-      ),
+      title: 'N.D. Footwear',
+      theme: AppTheme.light,
     );
   }
 }

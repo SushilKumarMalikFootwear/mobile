@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/config/constants/app_constants.dart';
 import 'package:footwear/modules/widgets/sales_report_filter.dart';
@@ -78,7 +79,7 @@ class _SalesReportState extends State<SalesReport> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlossyAppBar(
         title: Text(AppBarTitle.salesReport),
       ),
       drawer: Drawer(child: MyDrawer('Sushil', drawerOptionList)),

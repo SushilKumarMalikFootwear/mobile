@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../../config/theme/app_theme.dart';
 import '../../utils/services/upload.dart';
 import '../../utils/widgets/searchable_dropdown.dart';
 import '../../utils/widgets/toast.dart';
@@ -11,9 +13,14 @@ import 'select_label.dart';
 /// Edits `product` directly; the form saves it with the rest of the product.
 class WebsiteFields extends StatefulWidget {
   final Product product;
+
   /// Current selling price typed in the form, shown as the default website price.
   final String Function() sellingPrice;
-  const WebsiteFields({super.key, required this.product, required this.sellingPrice});
+  const WebsiteFields({
+    super.key,
+    required this.product,
+    required this.sellingPrice,
+  });
 
   @override
   State<WebsiteFields> createState() => _WebsiteFieldsState();
@@ -63,14 +70,19 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
       createToast('Up to $maxMedia website photos per product.', context);
       return;
     }
-    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 2000);
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 2000,
+    );
     if (file == null) return;
     setState(() => uploading = true);
     try {
       final url = await UploadDownload.uploadFile(file);
       p.websiteMedia.add({'type': 'image', 'url': url});
     } catch (e) {
-      if (mounted) createToast(e.toString().replaceFirst('Exception: ', ''), context);
+      if (mounted)
+        createToast(e.toString().replaceFirst('Exception: ', ''), context);
     } finally {
       if (mounted) setState(() => uploading = false);
     }
@@ -91,7 +103,12 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
       }
     }
     setState(() {});
-    createToast(added == 0 ? 'Current photos are already added.' : 'Copied $added photo${added == 1 ? '' : 's'}.', context);
+    createToast(
+      added == 0
+          ? 'Current photos are already added.'
+          : 'Copied $added photo${added == 1 ? '' : 's'}.',
+      context,
+    );
   }
 
   void _editTags() {
@@ -102,7 +119,8 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
         builder: (_) => SelectLabel(
           options: options,
           selectedValues: p.tags,
-          onSelectionChanged: (list) => setState(() => p.tags = List.from(list)),
+          onSelectionChanged: (list) =>
+              setState(() => p.tags = List.from(list)),
         ),
       ),
     );
@@ -115,30 +133,71 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAF7F0),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFC9A24A)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.blue.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Website', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Color(0xFF8F6C25))),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: AppColors.gloss,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.storefront_outlined,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Website',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Show on website'),
-            subtitle: Text(p.showOnWebsite ? 'Customers can see and order this' : 'Hidden from customers'),
+            subtitle: Text(
+              p.showOnWebsite
+                  ? 'Customers can see and order this'
+                  : 'Hidden from customers',
+            ),
             value: p.showOnWebsite,
             onChanged: (v) => setState(() => p.showOnWebsite = v),
           ),
           if (p.showOnWebsite && p.websiteMedia.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('Add website photos below, or customers will see "Photo coming soon".',
-                  style: TextStyle(color: Colors.orange[900], fontSize: 13)),
+              child: Text(
+                'Add website photos below, or customers will see "Photo coming soon".',
+                style: TextStyle(color: Colors.orange[900], fontSize: 13),
+              ),
             ),
 
           const SizedBox(height: 4),
-          const Text('Group key', style: TextStyle(fontWeight: FontWeight.w500)),
+          const Text(
+            'Group key',
+            style: TextStyle(fontWeight: FontWeight.w500),
+          ),
           SearchableDropdown(
             controller: groupKeyCtrl,
             hintText: 'e.g. Sparx SM-123 (same key = one product online)',
@@ -157,36 +216,50 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
             onChanged: (v) => p.websitePrice = v,
             decoration: InputDecoration(
               labelText: 'Website price',
-              hintText: selling.isEmpty ? 'Empty = selling price' : 'Empty = selling price (₹$selling)',
+              hintText: selling.isEmpty
+                  ? 'Empty = selling price'
+                  : 'Empty = selling price (₹$selling)',
               helperText: 'Leave empty to use the selling price',
               prefixText: '₹ ',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
             ),
           ),
 
           const SizedBox(height: 14),
-          Row(children: [
-            const Text('Tags', style: TextStyle(fontWeight: FontWeight.w500)),
-            const Spacer(),
-            TextButton.icon(onPressed: _editTags, icon: const Icon(Icons.edit, size: 18), label: const Text('Choose tags')),
-          ]),
+          Row(
+            children: [
+              const Text('Tags', style: TextStyle(fontWeight: FontWeight.w500)),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _editTags,
+                icon: const Icon(Icons.edit, size: 18),
+                label: const Text('Choose tags'),
+              ),
+            ],
+          ),
           if (p.tags.isEmpty)
-            Text('No tags. "New arrival" and "Top selling" are added automatically.',
-                style: TextStyle(color: Colors.grey[700], fontSize: 12))
+            Text(
+              'No tags. "New arrival" and "Top selling" are added automatically.',
+              style: TextStyle(color: Colors.grey[700], fontSize: 12),
+            )
           else
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: p.tags
-                  .map((t) => Chip(
-                        label: Text(t),
-                        onDeleted: () => setState(() => p.tags.remove(t)),
-                      ))
+                  .map(
+                    (t) => Chip(
+                      label: Text(t),
+                      onDeleted: () => setState(() => p.tags.remove(t)),
+                    ),
+                  )
                   .toList(),
             ),
 
           const SizedBox(height: 14),
-          Text('Website photos (${p.websiteMedia.length}/$maxMedia)', style: const TextStyle(fontWeight: FontWeight.w500)),
+          Text(
+            'Website photos (${p.websiteMedia.length}/$maxMedia)',
+            style: const TextStyle(fontWeight: FontWeight.w500),
+          ),
           const SizedBox(height: 6),
           if (p.websiteMedia.isNotEmpty)
             SizedBox(
@@ -204,58 +277,95 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
                     Padding(
                       key: ValueKey(p.websiteMedia[i]['url']),
                       padding: const EdgeInsets.only(right: 8),
-                      child: Stack(children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(p.websiteMedia[i]['url']!,
-                              width: 90, height: 90, fit: BoxFit.cover,
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              p.websiteMedia[i]['url']!,
+                              width: 90,
+                              height: 90,
+                              fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => Container(
-                                  width: 90, height: 90, color: Colors.grey[300], child: const Icon(Icons.broken_image))),
-                        ),
-                        if (i == 0)
+                                width: 90,
+                                height: 90,
+                                color: Colors.grey[300],
+                                child: const Icon(Icons.broken_image),
+                              ),
+                            ),
+                          ),
+                          if (i == 0)
+                            Positioned(
+                              left: 4,
+                              bottom: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
+                                color: Colors.black54,
+                                child: const Text(
+                                  'Main',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                            ),
                           Positioned(
-                            left: 4,
-                            bottom: 4,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                              color: Colors.black54,
-                              child: const Text('Main', style: TextStyle(color: Colors.white, fontSize: 10)),
+                            right: 0,
+                            top: 0,
+                            child: InkWell(
+                              onTap: () =>
+                                  setState(() => p.websiteMedia.removeAt(i)),
+                              child: Container(
+                                decoration: const BoxDecoration(
+                                  color: Colors.black54,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.close,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
                             ),
                           ),
-                        Positioned(
-                          right: 0,
-                          top: 0,
-                          child: InkWell(
-                            onTap: () => setState(() => p.websiteMedia.removeAt(i)),
-                            child: Container(
-                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                              child: const Icon(Icons.close, color: Colors.white, size: 18),
-                            ),
-                          ),
-                        ),
-                      ]),
+                        ],
+                      ),
                     ),
                 ],
               ),
             ),
           if (p.websiteMedia.length > 1)
-            Text('Hold and drag to reorder. The first photo is the main one.',
-                style: TextStyle(color: Colors.grey[700], fontSize: 12)),
+            Text(
+              'Hold and drag to reorder. The first photo is the main one.',
+              style: TextStyle(color: Colors.grey[700], fontSize: 12),
+            ),
           const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            OutlinedButton.icon(
-              onPressed: uploading ? null : _addPhoto,
-              icon: uploading
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.add_photo_alternate),
-              label: Text(uploading ? 'Uploading…' : 'Add photo'),
-            ),
-            OutlinedButton.icon(
-              onPressed: uploading ? null : _copyCurrentPhotos,
-              icon: const Icon(Icons.copy),
-              label: const Text('Copy current photos'),
-            ),
-          ]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              OutlinedButton.icon(
+                onPressed: uploading ? null : _addPhoto,
+                icon: uploading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add_photo_alternate),
+                label: Text(uploading ? 'Uploading…' : 'Add photo'),
+              ),
+              OutlinedButton.icon(
+                onPressed: uploading ? null : _copyCurrentPhotos,
+                icon: const Icon(Icons.copy),
+                label: const Text('Copy current photos'),
+              ),
+            ],
+          ),
         ],
       ),
     );

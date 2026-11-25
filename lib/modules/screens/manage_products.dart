@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/models/product.dart';
 import '/modules/widgets/drawer.dart';
@@ -64,7 +65,7 @@ class _ManageProductsState extends State<ManageProducts> {
       },
       child: Scaffold(
         key: scaffoldkey,
-        appBar: AppBar(
+        appBar: GlossyAppBar(
           title: Text(AppBarTitle.manageProducts),
           actions: [],
         ),

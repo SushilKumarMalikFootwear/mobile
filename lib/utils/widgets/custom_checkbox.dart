@@ -6,11 +6,13 @@ class CustomCheckBox extends StatefulWidget {
   Function onClicked;
   String label;
   bool enabled;
-  CustomCheckBox(
-      {super.key, required this.isSelected,
-      required this.onClicked,
-      required this.label,
-      this.enabled = true});
+  CustomCheckBox({
+    super.key,
+    required this.isSelected,
+    required this.onClicked,
+    required this.label,
+    this.enabled = true,
+  });
 
   @override
   State<CustomCheckBox> createState() => _CustomCheckBoxState();
@@ -41,17 +43,12 @@ class _CustomCheckBoxState extends State<CustomCheckBox> {
                         ? Icons.check_box
                         : Icons.check_box_outline_blank,
                     color: widget.isSelected
-                        ? Colors.blue
-                        : Colors.grey.withOpacity(0.6),
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.grey.withValues(alpha: 0.6),
                     size: 25,
                   ),
-                  const SizedBox(
-                    width: 6,
-                  ),
-                  Text(
-                    widget.label,
-                    style: const TextStyle(fontSize: 16),
-                  ),
+                  const SizedBox(width: 6),
+                  Text(widget.label, style: const TextStyle(fontSize: 16)),
                 ],
               ),
             ),

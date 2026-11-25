@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/widgets/view_invoices.dart';
 
@@ -72,7 +73,7 @@ class _InvoicesState extends State<Invoices> {
       },
       child: Scaffold(
         key: scaffoldkey,
-        appBar: AppBar(
+        appBar: GlossyAppBar(
           title: Text(AppBarTitle.invoices),
           actions: [],
         ),

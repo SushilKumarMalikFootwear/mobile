@@ -1,5 +1,7 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/widgets/add_product.dart';
+
 import '../../config/constants/app_constants.dart';
 import '../models/product.dart';
 
@@ -25,66 +27,35 @@ class _ProductPreviewState extends State<ProductPreview> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlossyAppBar(
         title: const Text('Preview Footwear'),
         actions: [
           IconButton(
+            tooltip: 'Edit product',
+            icon: const Icon(Icons.edit_outlined),
             onPressed: () {
-              showMenu<String>(
-                context: context,
-                position: const RelativeRect.fromLTRB(25.0, 25.0, 0.0, 0.0),
-                items: [
-                  PopupMenuItem<String>(
-                    value: Constants.edit,
-                    child: const Row(
-                      children: [
-                        Icon(Icons.edit, color: Colors.blue),
-                        SizedBox(width: 5),
-                        Text('Edit'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem<String>(
-                    value: Constants.delete,
-                    child: const Row(
-                      children: [
-                        Icon(Icons.delete, color: Colors.red),
-                        SizedBox(width: 5),
-                        Text('Delete'),
-                      ],
-                    ),
-                  ),
-                ],
-                elevation: 8.0,
-              ).then<void>((String? itemSelected) async {
-                if (itemSelected == null) return;
-
-                if (itemSelected == Constants.edit) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) {
-                        return Scaffold(
-                          appBar: AppBar(title: const Text('Manage Product')),
-                          body: AddProduct(
-                            () {
-                              Navigator.pop(context);
-                              Navigator.pop(context);
-                              Navigator.pop(context);
-                              widget.refreshParent();
-                            },
-                            () {},
-                            Constants.edit,
-                            widget.product,
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                }
-              });
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) {
+                    return Scaffold(
+                      appBar: GlossyAppBar(title: const Text('Edit Product')),
+                      body: AddProduct(
+                        () {
+                          Navigator.pop(context);
+                          Navigator.pop(context);
+                          Navigator.pop(context);
+                          widget.refreshParent();
+                        },
+                        () {},
+                        Constants.edit,
+                        widget.product,
+                      ),
+                    );
+                  },
+                ),
+              );
             },
-            icon: const Icon(Icons.more_vert),
           ),
         ],
       ),
@@ -96,56 +67,6 @@ class _ProductPreviewState extends State<ProductPreview> {
             Image.network(widget.product.URL1!, fit: BoxFit.contain),
             if (widget.product.URL2 != null && widget.product.URL2!.isNotEmpty)
               Image.network(widget.product.URL2!, fit: BoxFit.contain),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceAround,
-                  spacing: 2,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        widget.product.sizeDescription = 'S';
-                        setState(() {});
-                      },
-                      child: Chip(
-                        label: Text('S'),
-                        backgroundColor:
-                            widget.product.sizeDescription == 'S'
-                                ? Colors.blue[400]
-                                : Colors.white,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        widget.product.sizeDescription = 'M';
-                        setState(() {});
-                      },
-                      child: Chip(
-                        label: Text('M'),
-                        backgroundColor:
-                            widget.product.sizeDescription == 'M'
-                                ? Colors.blue[400]
-                                : Colors.white,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        widget.product.sizeDescription = 'L';
-                        setState(() {});
-                      },
-                      child: Chip(
-                        label: Text('L'),
-                        backgroundColor:
-                            widget.product.sizeDescription == 'L'
-                                ? Colors.blue[400]
-                                : Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
 
             Container(
               width: double.infinity,
@@ -232,16 +153,15 @@ class _ProductPreviewState extends State<ProductPreview> {
                     ),
                     Wrap(
                       spacing: 2,
-                      children:
-                          widget.sizeAtShope
-                              .split(',')
-                              .map(
-                                (s) => Chip(
-                                  label: Text(s),
-                                  backgroundColor: Colors.blue[50],
-                                ),
-                              )
-                              .toList(),
+                      children: widget.sizeAtShope
+                          .split(',')
+                          .map(
+                            (s) => Chip(
+                              label: Text(s),
+                              backgroundColor: Colors.blue[50],
+                            ),
+                          )
+                          .toList(),
                     ),
                     const SizedBox(height: 5),
                   ],
@@ -257,16 +177,15 @@ class _ProductPreviewState extends State<ProductPreview> {
                     ),
                     Wrap(
                       spacing: 2,
-                      children:
-                          widget.sizeAtHome
-                              .split(',')
-                              .map(
-                                (s) => Chip(
-                                  label: Text(s),
-                                  backgroundColor: Colors.green[50],
-                                ),
-                              )
-                              .toList(),
+                      children: widget.sizeAtHome
+                          .split(',')
+                          .map(
+                            (s) => Chip(
+                              label: Text(s),
+                              backgroundColor: Colors.green[50],
+                            ),
+                          )
+                          .toList(),
                     ),
                   ],
                 ],

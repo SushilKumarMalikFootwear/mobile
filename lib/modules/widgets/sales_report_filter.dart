@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/repository/product_repo.dart';
 import 'package:footwear/utils/widgets/custom_dropdown.dart';
@@ -86,7 +87,7 @@ class _SalesReportFilterState extends State<SalesReportFilter> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sales Report Filters')),
+      appBar: GlossyAppBar(title: const Text('Sales Report Filters')),
       body: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         child: Column(

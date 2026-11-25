@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/repository/trader_finances_logs.dart';
 import 'package:intl/intl.dart';
@@ -59,7 +60,7 @@ class _ViewTraderFinacesLogsState extends State<ViewTraderFinacesLogs> {
       MaterialPageRoute(
         builder:
             (editorContext) => Scaffold(
-              appBar: AppBar(title: const Text('Edit Entry')),
+              appBar: GlossyAppBar(title: const Text('Edit Entry')),
               body: AddTraderFinancesLogs(
                 log: log,
                 onSaved: () {

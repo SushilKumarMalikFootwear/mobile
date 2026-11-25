@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:d_chart/d_chart.dart';
 import 'package:footwear/modules/repository/trader_finances.dart';
@@ -27,7 +28,7 @@ class TraderFinanceScreen extends StatelessWidget {
       }
     }).toList();
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlossyAppBar(
         title: const Text('Trader Finances'),
       ),
       drawer: Drawer(child: MyDrawer('Sushil', drawerOptionList)),

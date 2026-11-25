@@ -7,14 +7,15 @@ class CustomText extends StatelessWidget {
   final bool isObscureText;
   final Function? onChange;
   final bool required;
-  const CustomText(
-      {super.key,
-      this.required = false,
-      required this.label,
-      this.isMultiLine = false,
-      required this.tc,
-      this.isObscureText = false,
-      this.onChange});
+  const CustomText({
+    super.key,
+    this.required = false,
+    required this.label,
+    this.isMultiLine = false,
+    required this.tc,
+    this.isObscureText = false,
+    this.onChange,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,14 +36,8 @@ class CustomText extends StatelessWidget {
           return null;
         },
         maxLines: isMultiLine ? 4 : 1,
-        decoration: InputDecoration(
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Colors.deepPurple)),
-            hintText: label,
-            label: Text(label),
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
+        // Borders and colours come from the app theme.
+        decoration: InputDecoration(hintText: label, label: Text(label)),
       ),
     );
   }

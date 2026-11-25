@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/repository/invoice_repo.dart';
 
@@ -143,7 +144,7 @@ class _SalesInsightsScreenState extends State<SalesInsightsScreen> {
       length: 2,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
-        appBar: AppBar(
+        appBar: GlossyAppBar(
           title: Text(
             AppBarTitle.salesInsights,
             style: const TextStyle(
@@ -152,8 +153,6 @@ class _SalesInsightsScreenState extends State<SalesInsightsScreen> {
             ),
           ),
           centerTitle: true,
-          backgroundColor: const Color(0xFF34B4FF),
-          elevation: 1,
           bottom: const TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,

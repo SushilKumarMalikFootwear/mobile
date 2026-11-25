@@ -1,3 +1,4 @@
+import 'package:footwear/config/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:footwear/modules/repository/invoice_repo.dart';
 
@@ -109,7 +110,7 @@ class _MonthlySalesScreenState extends State<MonthlySalesScreen> {
     }).toList();
     return Scaffold(
       backgroundColor: Colors.grey[100],
-      appBar: AppBar(
+      appBar: GlossyAppBar(
         title: Text(
           AppBarTitle.monthlySales,
           style: TextStyle(
@@ -118,8 +119,6 @@ class _MonthlySalesScreenState extends State<MonthlySalesScreen> {
           ),
         ),
         centerTitle: true,
-        backgroundColor: Color(0xFF34B4FF),
-        elevation: 1,
       ),
       drawer: Drawer(child: MyDrawer('Sushil', drawerOptionList)),
       body: showCard
