@@ -1,25 +1,49 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../config/theme/app_theme.dart';
 import '../models/website_poster.dart';
 import '../repository/website_posters_repo.dart';
 
-/// Asks for a poster's name and what it opens on the website.
-/// Returns the fields to send to the backend, or null if cancelled.
-Future<Map<String, dynamic>?> showPosterDetails(
+/// What was chosen in the dialog.
+typedef PosterDetails = ({
+  Map<String, dynamic> fields, // title and link, ready for the backend
+  XFile? phoneFile, // new phone image, not uploaded yet
+  bool removePhoneImage,
+});
+
+Future<XFile?> pickPosterImage(ImagePicker picker) => picker.pickImage(
+  source: ImageSource.gallery,
+  imageQuality: 85,
+  maxWidth: 2000,
+);
+
+/// Asks for a poster's name, what it opens on the website and an optional
+/// phone image. Returns null if cancelled.
+Future<PosterDetails?> showPosterDetails(
   BuildContext context,
-  WebsitePostersRepository repo, {
+  WebsitePostersRepository repo,
+  ImagePicker picker, {
   WebsitePoster? poster,
 }) {
-  return showDialog<Map<String, dynamic>>(
+  return showDialog<PosterDetails>(
     context: context,
-    builder: (_) => _PosterDetailsDialog(repo: repo, poster: poster),
+    builder: (_) => 
+        _PosterDetailsDialog(repo: repo, picker: picker, poster: poster),
   );
 }
 
 class _PosterDetailsDialog extends StatefulWidget {
   final WebsitePostersRepository repo;
+  final ImagePicker picker;
   final WebsitePoster? poster;
-  const _PosterDetailsDialog({required this.repo, this.poster});
+  const _PosterDetailsDialog({
+    required this.repo,
+    required this.picker,
+    this.poster,
+  });
 
   @override
   State<_PosterDetailsDialog> createState() => _PosterDetailsDialogState();
@@ -36,6 +60,9 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
   List<String> categories = [];
   List<String> tags = [];
   String? optionsError;
+  late String? savedPhoneImage = widget.poster?.phoneImage;
+  XFile? phoneFile;
+  Uint8List? phonePreview;
 
   @override
   void initState() {
@@ -64,17 +91,91 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
     super.dispose();
   }
 
+  Future<void> _pickPhoneImage() async {
+    final file = await pickPosterImage(widget.picker);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      phoneFile = file;
+      phonePreview = bytes;
+    });
+  }
+
+  void _removePhoneImage() => setState(() {
+    phoneFile = null;
+    phonePreview = null;
+    savedPhoneImage = null;
+  });
+
+  Widget _phoneImage() {
+    final hasImage = phonePreview != null || savedPhoneImage != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Phone image (optional)',
+          style: TextStyle(fontWeight: FontWeight.w500),
+        ),
+        const Text(
+          'Shown on phones instead of the main one. Best shape: 4:5, like Instagram.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            if (hasImage)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: SizedBox(
+                  width: 64,
+                  height: 80,
+                  child: phonePreview != null
+                      ? Image.memory(phonePreview!, fit: BoxFit.contain)
+                      : Image.network(
+                          savedPhoneImage!,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.broken_image),
+                        ),
+                ),
+              ),
+            Flexible(
+              child: OutlinedButton.icon(
+                onPressed: _pickPhoneImage,
+                icon: const Icon(Icons.smartphone, size: 18),
+                label: Text(hasImage ? 'Change' : 'Add phone image'),
+              ),
+            ),
+            if (hasImage)
+              IconButton(
+                onPressed: _removePhoneImage,
+                icon: const Icon(Icons.close),
+                tooltip: 'Remove phone image',
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
   void _submit() {
     if (!formKey.currentState!.validate()) return;
-    Navigator.pop(context, {
-      'title': titleCtrl.text.trim(),
-      'link_type': linkType,
-      'link_value': switch (linkType) {
-        'search' => searchCtrl.text.trim(),
-        'category' || 'tag' => choice,
-        _ => '',
+    final PosterDetails details = (
+      fields: {
+        'title': titleCtrl.text.trim(),
+        'link_type': linkType,
+        'link_value': switch (linkType) {
+          'search' => searchCtrl.text.trim(),
+          'category' || 'tag' => choice,
+          _ => '',
+        },
       },
-    });
+      phoneFile: phoneFile,
+      removePhoneImage:
+          widget.poster?.phoneImage != null && savedPhoneImage == null,
+    );
+    Navigator.pop(context, details);
   }
 
   @override
@@ -146,6 +247,8 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
                     onChanged: (v) => choice = v,
                     validator: (v) => v == null ? 'Choose one' : null,
                   ),
+                const SizedBox(height: 16),
+                _phoneImage(),
               ],
             ),
           ),

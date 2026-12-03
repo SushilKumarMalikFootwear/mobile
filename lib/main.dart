@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'config/constants/app_constants.dart';
@@ -9,7 +10,8 @@ import 'utils/services/startup.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  // Firebase has no web settings, and starting it there stops the app from opening.
+  if (!kIsWeb) await Firebase.initializeApp();
   await AuthService.load();
   // Logged in: load data and open the app. Otherwise start at the login screen.
   if (AuthService.isLoggedIn) {

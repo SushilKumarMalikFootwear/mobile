@@ -2,6 +2,7 @@
 class WebsitePoster {
   final String id;
   final String image;
+  final String? phoneImage; // optional, shown on phones instead of image
   final String title;
   final String linkType; // one of linkLabels' keys
   final String linkValue; // the category, tag or search word it opens
@@ -10,6 +11,7 @@ class WebsitePoster {
   WebsitePoster({
     required this.id,
     required this.image,
+    this.phoneImage,
     required this.title,
     required this.linkType,
     required this.linkValue,
@@ -35,6 +37,7 @@ class WebsitePoster {
   factory WebsitePoster.fromJSON(Map json) => WebsitePoster(
     id: json['id'] as String,
     image: json['image'] as String,
+    phoneImage: json['phone_image'] as String?,
     title: json['title'] as String,
     linkType: json['link_type'] as String,
     linkValue: (json['link_value'] ?? '') as String,

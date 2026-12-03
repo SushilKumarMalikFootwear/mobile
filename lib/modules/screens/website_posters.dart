@@ -68,28 +68,57 @@ class _WebsitePostersScreenState extends State<WebsitePostersScreen> {
     await _load();
   }
 
+  /// Uploads an image and returns its address and size in pixels.
+  Future<({String url, int width, int height})> _upload(XFile file) async {
+    final image = await decodeImageFromList(await file.readAsBytes());
+    final (width, height) = (image.width, image.height);
+    image.dispose();
+    final url = await UploadDownload.uploadFile(file);
+    return (url: url, width: width, height: height);
+  }
+
+  /// The dialog's answers as the backend expects them, with a new phone image uploaded.
+  Future<Map<String, dynamic>> _fields(PosterDetails d) async {
+    if (d.phoneFile == null) {
+      return {...d.fields, if (d.removePhoneImage) 'phone_image': ''};
+    }
+    final phone = await _upload(d.phoneFile!);
+    return {
+      ...d.fields,
+      'phone_image': phone.url,
+      'phone_width': phone.width,
+      'phone_height': phone.height,
+    };
+  }
+
   Future<void> _add() async {
-    final file = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-      maxWidth: 2000,
-    );
+    final file = await pickPosterImage(picker);
     if (file == null || !mounted) return;
-    final details = await showPosterDetails(context, repo);
+    final details = await showPosterDetails(context, repo, picker);
     if (details == null) return;
     await _save(() async {
-      final image = await decodeImageFromList(await file.readAsBytes());
-      final size = {'width': image.width, 'height': image.height};
-      image.dispose();
-      final url = await UploadDownload.uploadFile(file);
-      await repo.add({'image': url, ...size, ...details});
+      final main = await _upload(file);
+      await repo.add({
+        'image': main.url,
+        'width': main.width,
+        'height': main.height,
+        ...await _fields(details),
+      });
     }, 'Poster added to the website');
   }
 
   Future<void> _edit(WebsitePoster p) async {
-    final details = await showPosterDetails(context, repo, poster: p);
+    final details = await showPosterDetails(
+      context,
+      repo,
+      picker,
+      poster: p,
+    );
     if (details == null) return;
-    await _save(() => repo.update(p.id, details), 'Poster saved');
+    await _save(
+      () async => repo.update(p.id, await _fields(details)),
+      'Poster saved',
+    );
   }
 
   Future<void> _delete(WebsitePoster p) async {
@@ -250,6 +279,11 @@ class _WebsitePostersScreenState extends State<WebsitePostersScreen> {
                       fontSize: 13,
                     ),
                   ),
+                  if (p.phoneImage != null)
+                    const Text(
+                      'Has a phone image',
+                      style: TextStyle(color: AppColors.success, fontSize: 13),
+                    ),
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
