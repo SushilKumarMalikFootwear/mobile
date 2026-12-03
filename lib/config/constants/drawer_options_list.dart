@@ -12,6 +12,10 @@ class DrawerOptionList {
         isActive: false,
         route: RouteConstants.websiteOrders),
     DrawerOption(
+        name: AppBarTitle.websitePosters,
+        isActive: false,
+        route: RouteConstants.websitePosters),
+    DrawerOption(
         name: AppBarTitle.invoices,
         isActive: false,
         route: RouteConstants.invoices),

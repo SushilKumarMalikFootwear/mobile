@@ -19,6 +19,8 @@ class MyDrawer extends StatelessWidget {
       return Icons.inventory_2_outlined;
     if (route == RouteConstants.websiteOrders)
       return Icons.shopping_bag_outlined;
+    if (route == RouteConstants.websitePosters)
+      return Icons.view_carousel_outlined;
     if (route == RouteConstants.invoices) return Icons.receipt_long_outlined;
     if (route == RouteConstants.traderFinances)
       return Icons.account_balance_wallet_outlined;

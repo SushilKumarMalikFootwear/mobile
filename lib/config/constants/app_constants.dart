@@ -81,6 +81,8 @@ abstract class ApiUrls {
   static String groupKeys = '$baseUrl/get_all_group_keys';
   static String websiteTags = '$baseUrl/get_all_tags';
   static String websiteOrders = '$baseUrl/admin/orders';
+  static String websitePosters = '$baseUrl/admin/posters';
+  static String websiteFilters = '$baseUrl/public/filters';
   static String uploadPresign = '$baseUrl/admin/uploads/presign';
 }
 
@@ -93,6 +95,7 @@ abstract class RouteConstants {
   static String traderFinancesLogs = '/trader_finances_logs';
   static String salesInsights = '/sales_insights';
   static String websiteOrders = '/website_orders';
+  static String websitePosters = '/website_posters';
   static String login = '/login';
 }
 
@@ -105,4 +108,5 @@ abstract class AppBarTitle {
   static String traderFinancesLogs = "Trader Finances Logs";
   static String salesInsights = "Sales Insights";
   static String websiteOrders = "Website Orders";
+  static String websitePosters = "Website Posters";
 }
