@@ -10,6 +10,7 @@ import '../repository/website_posters_repo.dart';
 /// What was chosen in the dialog.
 typedef PosterDetails = ({
   Map<String, dynamic> fields, // title and link, ready for the backend
+  XFile? mainFile, // new main image (editing only), not uploaded yet
   XFile? phoneFile, // new phone image, not uploaded yet
   bool removePhoneImage,
 });
@@ -61,6 +62,8 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
   List<String> tags = [];
   String? optionsError;
   late String? savedPhoneImage = widget.poster?.phoneImage;
+  XFile? mainFile;
+  Uint8List? mainPreview;
   XFile? phoneFile;
   Uint8List? phonePreview;
 
@@ -91,6 +94,17 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
     super.dispose();
   }
 
+  Future<void> _pickMainImage() async {
+    final file = await pickPosterImage(widget.picker);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      mainFile = file;
+      mainPreview = bytes;
+    });
+  }
+
   Future<void> _pickPhoneImage() async {
     final file = await pickPosterImage(widget.picker);
     if (file == null) return;
@@ -107,6 +121,46 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
     phonePreview = null;
     savedPhoneImage = null;
   });
+
+  /// A small preview of a newly picked image, or else of the saved one.
+  Widget _preview(Uint8List? picked, String? saved) => Padding(
+    padding: const EdgeInsets.only(right: 12),
+    child: SizedBox(
+      width: 64,
+      height: 80,
+      child: picked != null
+          ? Image.memory(picked, fit: BoxFit.contain)
+          : Image.network(
+              saved!,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
+            ),
+    ),
+  );
+
+  Widget _mainImage() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text('Main image', style: TextStyle(fontWeight: FontWeight.w500)),
+      const Text(
+        'Shown on computers. Best shape: 3:1, like 2400 × 800.',
+        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          _preview(mainPreview, widget.poster!.image),
+          Flexible(
+            child: OutlinedButton.icon(
+              onPressed: _pickMainImage,
+              icon: const Icon(Icons.computer, size: 18),
+              label: const Text('Change'),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 
   Widget _phoneImage() {
     final hasImage = phonePreview != null || savedPhoneImage != null;
@@ -125,21 +179,7 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
         Row(
           children: [
             if (hasImage)
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: SizedBox(
-                  width: 64,
-                  height: 80,
-                  child: phonePreview != null
-                      ? Image.memory(phonePreview!, fit: BoxFit.contain)
-                      : Image.network(
-                          savedPhoneImage!,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.broken_image),
-                        ),
-                ),
-              ),
+              _preview(phonePreview, savedPhoneImage),
             Flexible(
               child: OutlinedButton.icon(
                 onPressed: _pickPhoneImage,
@@ -171,6 +211,7 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
           _ => '',
         },
       },
+      mainFile: mainFile,
       phoneFile: phoneFile,
       removePhoneImage:
           widget.poster?.phoneImage != null && savedPhoneImage == null,
@@ -248,6 +289,10 @@ class _PosterDetailsDialogState extends State<_PosterDetailsDialog> {
                     validator: (v) => v == null ? 'Choose one' : null,
                   ),
                 const SizedBox(height: 16),
+                if (widget.poster != null) ...[
+                  _mainImage(),
+                  const SizedBox(height: 16),
+                ],
                 _phoneImage(),
               ],
             ),

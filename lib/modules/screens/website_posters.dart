@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../config/constants/app_constants.dart';
 import '../../config/constants/drawer_options_list.dart';
 import '../../config/theme/app_theme.dart';
+import '../../utils/services/poster_image.dart';
 import '../../utils/services/upload.dart';
 import '../../utils/widgets/toast.dart';
 import '../models/website_poster.dart';
@@ -68,26 +69,34 @@ class _WebsitePostersScreenState extends State<WebsitePostersScreen> {
     await _load();
   }
 
-  /// Uploads an image and returns its address and size in pixels.
+  /// Uploads an image as a JPG and returns its address and size in pixels.
   Future<({String url, int width, int height})> _upload(XFile file) async {
-    final image = await decodeImageFromList(await file.readAsBytes());
-    final (width, height) = (image.width, image.height);
-    image.dispose();
-    final url = await UploadDownload.uploadFile(file);
-    return (url: url, width: width, height: height);
+    final jpg = await posterToJpg(await file.readAsBytes());
+    final url = await UploadDownload.uploadBytes(
+      jpg.bytes,
+      'poster.jpg',
+      'image/jpeg',
+    );
+    return (url: url, width: jpg.width, height: jpg.height);
   }
 
-  /// The dialog's answers as the backend expects them, with a new phone image uploaded.
+  /// The dialog's answers as the backend expects them, with new images uploaded.
   Future<Map<String, dynamic>> _fields(PosterDetails d) async {
-    if (d.phoneFile == null) {
-      return {...d.fields, if (d.removePhoneImage) 'phone_image': ''};
-    }
-    final phone = await _upload(d.phoneFile!);
+    final main = d.mainFile == null ? null : await _upload(d.mainFile!);
+    final phone = d.phoneFile == null ? null : await _upload(d.phoneFile!);
     return {
       ...d.fields,
-      'phone_image': phone.url,
-      'phone_width': phone.width,
-      'phone_height': phone.height,
+      if (main != null) ...{
+        'image': main.url,
+        'width': main.width,
+        'height': main.height,
+      },
+      if (phone != null) ...{
+        'phone_image': phone.url,
+        'phone_width': phone.width,
+        'phone_height': phone.height,
+      } else if (d.removePhoneImage)
+        'phone_image': '',
     };
   }
 

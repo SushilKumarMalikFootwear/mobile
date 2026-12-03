@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
@@ -16,6 +18,11 @@ class UploadDownload {
     final bytes = await file.readAsBytes();
     final fileName = path.basename(file.name.isNotEmpty ? file.name : file.path);
     final mimeType = file.mimeType ?? lookupMimeType(fileName) ?? 'image/jpeg';
+    return uploadBytes(bytes, fileName, mimeType);
+  }
+
+  /// Same as [uploadFile], for a file that is only in memory.
+  static Future<String> uploadBytes(Uint8List bytes, String fileName, String mimeType) async {
 
     // 1. Ask the backend for a one-time upload link.
     final presign = await ApiClient.post(ApiUrls.uploadPresign, {
