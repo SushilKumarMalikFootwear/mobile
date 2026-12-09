@@ -126,6 +126,78 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
     }
   }
 
+  Future<void> _setDelivery(WebsiteOrder order) async {
+    final ctrl = TextEditingController(
+      text: order.deliveryCharge?.toString() ?? '',
+    );
+    String? error;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: Text('Delivery charge for ${order.orderNo}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  prefixText: '₹ ',
+                  labelText: 'Amount',
+                  hintText: 'e.g. 30',
+                  errorText: error,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Enter 0 for free delivery. Leave empty if not decided yet.',
+                style: TextStyle(color: Colors.grey[700], fontSize: 13),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final t = ctrl.text.trim();
+                if (t.isNotEmpty && int.tryParse(t) == null) {
+                  setDialog(() => error = 'Enter a whole number of rupees');
+                  return;
+                }
+                Navigator.pop(ctx, t);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (value == null) return;
+    try {
+      final saved = await repo.setDeliveryCharge(
+        order.orderNo,
+        value.isEmpty ? null : int.parse(value),
+      );
+      if (!mounted) return;
+      setState(() => order.deliveryCharge = saved);
+      createToast(
+        saved == null
+            ? 'Delivery charge removed'
+            : 'Delivery charge ${money.format(saved)} saved',
+        context,
+      );
+    } catch (e) {
+      if (mounted)
+        createToast(e.toString().replaceFirst('Exception: ', ''), context);
+    }
+  }
+
   Future<void> _open(Uri uri) async {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
@@ -361,8 +433,59 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
               children: [
                 Text('${o.pairs} ${o.pairs == 1 ? 'pair' : 'pairs'}'),
                 const Spacer(),
+                Text(money.format(o.total)),
+              ],
+            ),
+            Row(
+              children: [
+                const Text('Delivery'),
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: () => _setDelivery(o),
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          o.deliveryCharge == null ? Icons.add : Icons.edit,
+                          size: 16,
+                          color: AppColors.blue,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          o.deliveryCharge == null ? 'Add' : 'Change',
+                          style: const TextStyle(
+                            color: AppColors.blue,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Spacer(),
                 Text(
-                  'Total ${money.format(o.total)}',
+                  o.deliveryCharge == null
+                      ? 'Not set'
+                      : o.deliveryCharge == 0
+                      ? 'Free'
+                      : money.format(o.deliveryCharge),
+                  style: TextStyle(
+                    color: o.deliveryCharge == null ? Colors.orange[800] : null,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                const Spacer(),
+                Text(
+                  'Total ${money.format(o.grandTotal)}',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,

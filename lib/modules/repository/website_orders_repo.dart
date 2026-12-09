@@ -25,6 +25,18 @@ class WebsiteOrdersRepository {
     return WebsiteOrdersPage(orders, (res['total'] as num).toInt(), counts);
   }
 
+  /// [charge] null clears it (not decided yet).
+  Future<num?> setDeliveryCharge(String orderNo, int? charge) async {
+    final res = await ApiClient.post(
+      '${ApiUrls.websiteOrders}/${Uri.encodeComponent(orderNo)}/delivery',
+      {'delivery_charge': charge ?? ''},
+    );
+    if (res is! Map || res['order'] == null) {
+      throw Exception(res is Map ? (res['message'] ?? 'Could not save the delivery charge.') : "Can't reach the server.");
+    }
+    return res['order']['delivery_charge'] as num?;
+  }
+
   Future<void> updateStatus(String orderNo, String status, {String? note}) async {
     final res = await ApiClient.post(
       '${ApiUrls.websiteOrders}/${Uri.encodeComponent(orderNo)}/status',

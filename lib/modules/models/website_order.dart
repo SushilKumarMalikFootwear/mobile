@@ -25,7 +25,8 @@ class WebsiteOrder {
   final String? email;
   final String address;
   final String? note;
-  final num total;
+  final num total; // items only
+  num? deliveryCharge; // set after the confirmation call; null = not decided yet
   final DateTime createdAt;
   final List<WebsiteOrderItem> items;
 
@@ -52,8 +53,10 @@ class WebsiteOrder {
         ].where((p) => p != null && p.toString().trim().isNotEmpty).join(', '),
         note = j['note']?.toString(),
         total = (j['total'] ?? 0) as num,
+        deliveryCharge = j['delivery_charge'] as num?,
         createdAt = DateTime.tryParse(j['createdAt']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
         items = ((j['items'] ?? []) as List).map((i) => WebsiteOrderItem.fromJSON(i as Map)).toList();
 
   int get pairs => items.fold(0, (n, i) => n + i.quantity);
+  num get grandTotal => total + (deliveryCharge ?? 0);
 }
