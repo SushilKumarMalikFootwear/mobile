@@ -106,7 +106,8 @@ class _AddProductState extends State<AddProduct> {
       return;
     }
     product.URL1 = firstPhotoUrl.text;
-    if (firstPhotoUrl.text.isEmpty) {
+    // A new product needs a photo; an old one may have had its photos removed.
+    if (firstPhotoUrl.text.isEmpty && widget.todo == Constants.create) {
       createToast('Image is not Uploaded yet!!', ctx);
       return;
     }

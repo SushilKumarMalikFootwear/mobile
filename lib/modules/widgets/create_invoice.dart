@@ -47,6 +47,47 @@ class _CreateInvoiceState extends State<CreateInvoice> {
 
   List<String> availableSizes = [];
 
+  /// Pairs in stock, optionally only at one location and/or one size.
+  static int pairsOf(Product p, {String? at, String? size}) {
+    var n = 0;
+    for (final e in p.pairs_in_stock) {
+      if (at != null && e['available_at'] != at) continue;
+      if (size != null && e['size'].toString() != size) continue;
+      final q = num.tryParse(e['quantity'].toString()) ?? 0;
+      if (q > 0) n += q.toInt();
+    }
+    return n;
+  }
+
+  /// Every size of the product at any location, in the order they are listed.
+  void _loadSizes() {
+    availableSizes = [];
+    if (product == null) {
+      availableSizes = [...Constants.allSizeList];
+      return;
+    }
+    for (final e in product!.pairs_in_stock) {
+      final s = e['size'].toString();
+      if (!availableSizes.contains(s)) availableSizes.add(s);
+    }
+    if (invoice.size.isNotEmpty && !availableSizes.contains(invoice.size)) {
+      availableSizes.add(invoice.size);
+    }
+  }
+
+  /// Warning when the chosen size has no stock where it is being sold.
+  String? get stockWarning {
+    if (product == null || invoice.size.isEmpty) return null;
+    // When editing, this invoice's own pair was already taken out of stock.
+    if (widget.todo != Constants.create) return null;
+    final here = pairsOf(product!, at: invoice.soldAt, size: invoice.size);
+    if (here > 0) return null;
+    final otherPlace = invoice.soldAt == Constants.home ? Constants.shop : Constants.home;
+    final there = pairsOf(product!, at: otherPlace, size: invoice.size);
+    return 'Size ${invoice.size} is not in stock at ${invoice.soldAt}.'
+        '${there > 0 ? ' $otherPlace has $there.' : ' Not in stock at $otherPlace either.'}';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -62,15 +103,7 @@ class _CreateInvoiceState extends State<CreateInvoice> {
       invoice = widget.invoice;
       articleCtrl.text = "${invoice.article} :${invoice.color}";
       product = Constants.articleWithColorToProduct[articleCtrl.text];
-      if (product != null) {
-        for (var e in product!.pairs_in_stock) {
-          if (e['available_at'] == Constants.home) {
-            availableSizes.add(e['size']);
-          }
-        }
-      } else {
-        availableSizes = [...Constants.allSizeList];
-      }
+      _loadSizes();
       mrpCtrl.text = invoice.mrp.toString();
       costPriceCtrl.text = invoice.costPrice.toString();
       sellingPriceCtrl.text = invoice.sellingPrice.toString();
@@ -103,6 +136,28 @@ class _CreateInvoiceState extends State<CreateInvoice> {
     if (sp != null && cp != null) {
       profitCtrl.text = (sp - cp).toString();
     }
+  }
+
+  Widget _warning(String text) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.orange[50],
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.orange.shade300),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: Colors.orange[800]),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: TextStyle(color: Colors.orange[900])),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -162,12 +217,8 @@ class _CreateInvoiceState extends State<CreateInvoice> {
                                 .toString();
                         mrpCtrl.text = product!.mrp;
                         invoice.productId = product!.footwear_id;
-                        availableSizes.clear();
-                        for (var e in product!.pairs_in_stock) {
-                          if (e['available_at'] == Constants.home) {
-                            availableSizes.add(e['size']);
-                          }
-                        }
+                        _loadSizes();
+                        if (!availableSizes.contains(invoice.size)) invoice.size = '';
                       }
                       setState(() {});
                     },
@@ -185,6 +236,16 @@ class _CreateInvoiceState extends State<CreateInvoice> {
                           articleList.add(Constants.articleWithColorList[i]);
                         }
                       }
+                      // In-stock articles first, then the rest (both keep their order).
+                      int inStock(String a) {
+                        final p = Constants.articleWithColorToProduct[a];
+                        return p != null && pairsOf(p) > 0 ? 0 : 1;
+                      }
+                      final order = {for (var i = 0; i < articleList.length; i++) articleList[i]: i};
+                      articleList.sort((a, b) {
+                        final s = inStock(a) - inStock(b);
+                        return s != 0 ? s : order[a]! - order[b]!;
+                      });
                       if (articleList.isEmpty) {
                         final parts = val.toString().split(" : ");
                         invoice.article = parts[0];
@@ -205,6 +266,19 @@ class _CreateInvoiceState extends State<CreateInvoice> {
                       return articleList;
                     },
                     hintText: 'Select Product',
+                    subtitle: (a) {
+                      final p = Constants.articleWithColorToProduct[a];
+                      if (p == null) return null;
+                      final home = pairsOf(p, at: Constants.home);
+                      final shop = pairsOf(p, at: Constants.shop);
+                      if (home + shop == 0) {
+                        return Text('Out of stock', style: TextStyle(color: Colors.red[700]));
+                      }
+                      return Text(
+                        'In stock: ${Constants.home} $home · ${Constants.shop} $shop',
+                        style: TextStyle(color: Colors.green[800]),
+                      );
+                    },
                   ),
                 ),
                 if (showProductError)
@@ -267,6 +341,7 @@ class _CreateInvoiceState extends State<CreateInvoice> {
                       ),
                     ],
                   ),
+                if (stockWarning != null) _warning(stockWarning!),
                 const SizedBox(height: 5),
                 CustomText(label: 'MRP', tc: mrpCtrl),
                 const SizedBox(height: 5),
@@ -295,10 +370,12 @@ class _CreateInvoiceState extends State<CreateInvoice> {
                     hint: 'Sold At',
                     onChange: (val) {
                       invoice.soldAt = val;
+                      setState(() {});
                     },
                     items: [Constants.shop, Constants.home],
                   ),
                 ),
+                if (stockWarning != null) _warning(stockWarning!),
                 CustomText(
                   label: 'Description',
                   tc: descriptionCtrl,

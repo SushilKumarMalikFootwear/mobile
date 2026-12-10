@@ -37,6 +37,19 @@ class ProductRepository {
     return response['footwears'];
   }
 
+  /// Removes all photos of a product and deletes them from storage when nothing
+  /// else uses them. Returns the server's counts (removed, deleted, ...).
+  Future<Map> removePhotos(String footwearId) async {
+    final res = await ApiClient.post(
+      '${ApiUrls.adminProducts}/${Uri.encodeComponent(footwearId)}/remove-photos',
+      {},
+    );
+    if (res is! Map || res['removed'] == null) {
+      throw Exception(res is Map ? (res['message'] ?? 'Could not remove the photos.') : "Can't reach the server.");
+    }
+    return res;
+  }
+
   Future<Product?> getProductById(String footwearId) async {
     var response = await ApiClient.get(
         "${ApiUrls.baseUrl}/view_by_footwear_id?footwear_id=$footwearId");

@@ -7,8 +7,11 @@ class SearchableDropdown extends StatefulWidget {
   final int? maxLength;
   final TextEditingController controller;
   final Function(String) onSelect;
+  /// Optional second line under each suggestion, e.g. its stock.
+  final Widget? Function(String)? subtitle;
 
   const SearchableDropdown({
+    this.subtitle,
     super.key,
     required this.onSelect,
     required this.controller,
@@ -46,7 +49,10 @@ class _SearchableDropdownState extends State<SearchableDropdown> {
       },
 
       itemBuilder: (context, suggestion) {
-        return ListTile(title: Text(suggestion));
+        return ListTile(
+          title: Text(suggestion),
+          subtitle: widget.subtitle?.call(suggestion),
+        );
       },
 
       onSelected: (suggestion) {

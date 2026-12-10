@@ -81,6 +81,7 @@ abstract class ApiUrls {
   static String groupKeys = '$baseUrl/get_all_group_keys';
   static String websiteTags = '$baseUrl/get_all_tags';
   static String websiteOrders = '$baseUrl/admin/orders';
+  static String adminProducts = '$baseUrl/admin/products';
   static String websitePosters = '$baseUrl/admin/posters';
   static String websiteFilters = '$baseUrl/public/filters';
   static String uploadPresign = '$baseUrl/admin/uploads/presign';

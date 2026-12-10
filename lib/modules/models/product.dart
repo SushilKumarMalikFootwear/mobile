@@ -38,8 +38,10 @@ class Product {
     sellingPrice = product['selling_price'].toString();
     costPrice = product['cost_price'].toString();
     category = product['category'];
-    URL1 = product['newImages'][0];
-    URL2 = product['newImages'].length == 2 ? product['newImages'][1] : '';
+    // A product can have no photos (old stock whose photos were removed).
+    final List photos = product['newImages'] ?? [];
+    URL1 = photos.isNotEmpty ? (photos[0] ?? '').toString() : '';
+    URL2 = photos.length >= 2 ? (photos[1] ?? '').toString() : '';
     color = product['color'];
     sizeRange = product['size_range'];
     pairs_in_stock = product['pairs_in_stock'];
@@ -79,8 +81,8 @@ class Product {
       "pairs_in_stock": pairs_in_stock,
       "size_range": sizeRange,
       "description": description,
-      "images": [URL1, URL2],
-      "newImages": [URL1, URL2],
+      "images": currentPhotos,
+      "newImages": currentPhotos,
       'footwear_id': footwear_id,
       'out_of_stock': outOfStock,
       'label': label,
