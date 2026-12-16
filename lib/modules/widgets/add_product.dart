@@ -105,13 +105,10 @@ class _AddProductState extends State<AddProduct> {
       createToast('Website price must be a number above 0, or empty.', ctx);
       return;
     }
-    product.URL1 = firstPhotoUrl.text;
-    // A new product needs a photo; an old one may have had its photos removed.
-    if (firstPhotoUrl.text.isEmpty && widget.todo == Constants.create) {
-      createToast('Image is not Uploaded yet!!', ctx);
-      return;
-    }
-    product.URL2 = secondPhotoUrl.text.isEmpty ? null : secondPhotoUrl.text;
+    // Photos are optional. If only the second one is left, it becomes the first.
+    final photos = [firstPhotoUrl.text.trim(), secondPhotoUrl.text.trim()].where((u) => u.isNotEmpty).toList();
+    product.URL1 = photos.isNotEmpty ? photos[0] : '';
+    product.URL2 = photos.length > 1 ? photos[1] : null;
     product.label = selectedLabels;
     product.article = article.text;
     product.brandName = brandName.text;
@@ -255,6 +252,32 @@ class _AddProductState extends State<AddProduct> {
   _onChangePhotoURLs() {
     setState(() {});
   }
+
+  /// A main photo with a button to take it off the product.
+  Widget _photoWithRemove(TextEditingController url) => Stack(
+        children: [
+          Image.network(
+            url.text,
+            errorBuilder: (_, _, _) => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Icon(Icons.broken_image_outlined, color: Colors.grey),
+            ),
+          ),
+          Positioned(
+            right: 8,
+            top: 8,
+            child: Material(
+              color: Colors.black54,
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: 'Remove photo',
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => setState(url.clear),
+              ),
+            ),
+          ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -480,12 +503,11 @@ class _AddProductState extends State<AddProduct> {
               height: 10,
             ),
             if (uploadingFirstImage) const CircularProgressIndicator(),
-            if (firstPhotoUrl.text.isNotEmpty)
-              Image.network(firstPhotoUrl.text),
+            if (firstPhotoUrl.text.isNotEmpty) _photoWithRemove(firstPhotoUrl),
             _showCameraOrGallery(deviceSize, 1),
             const SizedBox(height: 15),
             if (firstPhotoUrl.text.isEmpty)
-              const Text("Choose First Image To Upload"),
+              const Text("First photo (optional)"),
             const SizedBox(height: 15),
             CustomText(
                 onChange: (String value) {
@@ -494,8 +516,7 @@ class _AddProductState extends State<AddProduct> {
                 label: 'First Photo URL',
                 tc: firstPhotoUrl),
             if (uploadingSecondImage) const CircularProgressIndicator(),
-            if (secondPhotoUrl.text.isNotEmpty)
-              Image.network(secondPhotoUrl.text),
+            if (secondPhotoUrl.text.isNotEmpty) _photoWithRemove(secondPhotoUrl),
             _showCameraOrGallery(deviceSize, 2),
             const SizedBox(height: 15),
             CustomText(
@@ -505,7 +526,7 @@ class _AddProductState extends State<AddProduct> {
                 label: 'Second Photo URL',
                 tc: secondPhotoUrl),
             if (secondPhotoUrl.text.isEmpty)
-              const Text("Choose Second Image To Upload"),
+              const Text("Second photo (optional)"),
             const SizedBox(height: 15),
             WebsiteFields(
               product: product,

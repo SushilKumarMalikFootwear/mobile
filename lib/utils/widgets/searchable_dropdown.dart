@@ -28,6 +28,10 @@ class _SearchableDropdownState extends State<SearchableDropdown> {
   @override
   Widget build(BuildContext context) {
     return TypeAheadField<String>(
+      // The field types straight into our controller. (Copying the text across on
+      // every rebuild reset the cursor, so the whole text got selected when the
+      // suggestions arrived and the next letter replaced it.)
+      controller: widget.controller,
       emptyBuilder:
           (context) => const Padding(
             padding: EdgeInsets.all(8.0),
@@ -61,17 +65,11 @@ class _SearchableDropdownState extends State<SearchableDropdown> {
         FocusScope.of(context).unfocus();
       },
 
-      builder: (context, typeAheadController, focusNode) {
-        // 🔑 SYNC controllers
-        typeAheadController.text = widget.controller.text;
-
+      builder: (context, controller, focusNode) {
         return TextField(
-          controller: typeAheadController,
+          controller: controller,
           focusNode: focusNode,
           maxLength: widget.maxLength,
-          onChanged: (value) {
-            widget.controller.text = value;
-          },
           decoration: InputDecoration(
             hintText: widget.hintText,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:footwear/config/theme/app_theme.dart';
 import 'package:footwear/config/constants/app_constants.dart';
-import 'package:footwear/modules/screens/product_preview.dart';
+import 'package:footwear/modules/widgets/add_product.dart';
 import 'package:footwear/utils/widgets/custom_bottom_sheet.dart';
 import 'package:footwear/utils/widgets/custom_checkbox.dart';
 
@@ -144,21 +144,30 @@ class _ViewProductState extends State<ViewProduct> {
                       }
                       return GestureDetector(
                         onTap: () {
+                          final listRoute = ModalRoute.of(context);
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) {
-                                return ProductPreview(
-                                  refreshParent: () {
+                              builder: (editContext) => Scaffold(
+                                appBar: GlossyAppBar(
+                                  title: const Text('Edit Product'),
+                                ),
+                                body: AddProduct(
+                                  // After saving: back to the list, refreshed.
+                                  () {
+                                    if (editContext.mounted) {
+                                      Navigator.popUntil(
+                                        editContext,
+                                        (route) => route == listRoute,
+                                      );
+                                    }
                                     applyFilter(filterMap);
                                   },
-                                  product: Product.fromJSON(
-                                    snapshot.data[index],
-                                  ),
-                                  sizeAtHome: sizeAtHome,
-                                  sizeAtShope: sizeAtShop,
-                                );
-                              },
+                                  () {},
+                                  Constants.edit,
+                                  Product.fromJSON(snapshot.data[index]),
+                                ),
+                              ),
                             ),
                           );
                         },
