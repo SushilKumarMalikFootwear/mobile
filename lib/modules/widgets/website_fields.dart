@@ -70,11 +70,9 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
       createToast('Up to $maxMedia website photos per product.', context);
       return;
     }
-    final file = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-      maxWidth: 2000,
-    );
+    // Uploaded exactly as picked: PNG cut-outs must keep their transparency,
+    // because the website draws the podium behind them.
+    final file = await picker.pickImage(source: ImageSource.gallery);
     if (file == null) return;
     setState(() => uploading = true);
     try {
@@ -88,28 +86,28 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
     }
   }
 
-  void _copyCurrentPhotos() {
-    final current = p.currentPhotos;
-    if (current.isEmpty) {
-      createToast('This product has no current photos to copy.', context);
-      return;
-    }
-    final existing = p.websiteMedia.map((m) => m['url']).toSet();
-    var added = 0;
-    for (final url in current) {
-      if (!existing.contains(url) && p.websiteMedia.length < maxMedia) {
-        p.websiteMedia.add({'type': 'image', 'url': url});
-        added++;
-      }
-    }
-    setState(() {});
-    createToast(
-      added == 0
-          ? 'Current photos are already added.'
-          : 'Copied $added photo${added == 1 ? '' : 's'}.',
-      context,
-    );
+  /// Moves the photo at [from] one place left (-1) or right (+1).
+  void _movePhoto(int from, int step) {
+    final to = from + step;
+    if (to < 0 || to >= p.websiteMedia.length) return;
+    setState(() {
+      final item = p.websiteMedia.removeAt(from);
+      p.websiteMedia.insert(to, item);
+    });
   }
+
+  Widget _arrow(IconData icon, VoidCallback? onTap) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(6),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Icon(
+        icon,
+        size: 20,
+        color: onTap == null ? Colors.grey[350] : AppColors.text,
+      ),
+    ),
+  );
 
   void _editTags() {
     final options = {...tagOptions, ...p.tags}.toList();
@@ -184,11 +182,13 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
             value: p.showOnWebsite,
             onChanged: (v) => setState(() => p.showOnWebsite = v),
           ),
-          if (p.showOnWebsite && p.websiteMedia.isEmpty)
+          if (p.showOnWebsite &&
+              p.websiteMedia.isEmpty &&
+              p.currentPhotos.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'Add website photos below, or customers will see "Photo coming soon".',
+                'This product has no photos. Add website photos below, or customers will see "Photo coming soon".',
                 style: TextStyle(color: Colors.orange[900], fontSize: 13),
               ),
             ),
@@ -260,12 +260,19 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
             'Website photos (${p.websiteMedia.length}/$maxMedia)',
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
+          Text(
+            'Cut-out PNGs, shown on a podium. The website shows them first, then the normal photos.',
+            style: TextStyle(color: Colors.grey[700], fontSize: 12),
+          ),
           const SizedBox(height: 6),
           if (p.websiteMedia.isNotEmpty)
             SizedBox(
-              height: 96,
+              height: 124,
               child: ReorderableListView(
                 scrollDirection: Axis.horizontal,
+                // Our own drag area (the whole photo) and arrows instead of
+                // Flutter's small handle, which is easy to miss.
+                buildDefaultDragHandles: false,
                 onReorderItem: (from, to) {
                   setState(() {
                     final item = p.websiteMedia.removeAt(from);
@@ -277,61 +284,90 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
                     Padding(
                       key: ValueKey(p.websiteMedia[i]['url']),
                       padding: const EdgeInsets.only(right: 8),
-                      child: Stack(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              p.websiteMedia[i]['url']!,
-                              width: 90,
-                              height: 90,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                width: 90,
-                                height: 90,
-                                color: Colors.grey[300],
-                                child: const Icon(Icons.broken_image),
-                              ),
-                            ),
-                          ),
-                          if (i == 0)
-                            Positioned(
-                              left: 4,
-                              bottom: 4,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1,
-                                ),
-                                color: Colors.black54,
-                                child: const Text(
-                                  'Main',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
+                          ReorderableDelayedDragStartListener(
+                            index: i,
+                            child: Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    p.websiteMedia[i]['url']!,
+                                    width: 90,
+                                    height: 90,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(
+                                      width: 90,
+                                      height: 90,
+                                      color: Colors.grey[300],
+                                      child: const Icon(Icons.broken_image),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          Positioned(
-                            right: 0,
-                            top: 0,
-                            child: InkWell(
-                              onTap: () =>
-                                  setState(() => p.websiteMedia.removeAt(i)),
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  color: Colors.black54,
-                                  shape: BoxShape.circle,
+                                if (i == 0)
+                                  Positioned(
+                                    left: 4,
+                                    bottom: 4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 1,
+                                      ),
+                                      color: Colors.black54,
+                                      child: const Text(
+                                        'Main',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Positioned(
+                                  right: 0,
+                                  top: 0,
+                                  child: InkWell(
+                                    onTap: () => setState(
+                                      () => p.websiteMedia.removeAt(i),
+                                    ),
+                                    child: Container(
+                                      decoration: const BoxDecoration(
+                                        color: Colors.black54,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.close,
+                                        color: Colors.white,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.close,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                              ),
+                              ],
                             ),
                           ),
+                          if (p.websiteMedia.length > 1)
+                            SizedBox(
+                              width: 90,
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  _arrow(
+                                    Icons.chevron_left,
+                                    i == 0 ? null : () => _movePhoto(i, -1),
+                                  ),
+                                  _arrow(
+                                    Icons.chevron_right,
+                                    i == p.websiteMedia.length - 1
+                                        ? null
+                                        : () => _movePhoto(i, 1),
+                                  ),
+                                ],
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -340,7 +376,7 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
             ),
           if (p.websiteMedia.length > 1)
             Text(
-              'Hold and drag to reorder. The first photo is the main one.',
+              'Use the arrows, or hold a photo and drag it, to change the order. The first photo is the main one.',
               style: TextStyle(color: Colors.grey[700], fontSize: 12),
             ),
           const SizedBox(height: 6),
@@ -358,11 +394,6 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
                       )
                     : const Icon(Icons.add_photo_alternate),
                 label: Text(uploading ? 'Uploading…' : 'Add photo'),
-              ),
-              OutlinedButton.icon(
-                onPressed: uploading ? null : _copyCurrentPhotos,
-                icon: const Icon(Icons.copy),
-                label: const Text('Copy current photos'),
               ),
             ],
           ),
