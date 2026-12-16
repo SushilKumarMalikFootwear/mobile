@@ -157,7 +157,10 @@ class _AddProductState extends State<AddProduct> {
       color.clear();
       category = '';
       sizeRange.clear();
-      product.pairs_in_stock = [];
+      // Only the "Add product" form starts over. When editing, this is the
+      // product the list still holds: clearing it made a second edit save
+      // an empty stock list.
+      if (widget.todo == Constants.create) product.pairs_in_stock = [];
     });
   }
 
