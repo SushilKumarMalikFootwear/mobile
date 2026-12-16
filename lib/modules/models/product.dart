@@ -23,7 +23,9 @@ class Product {
   bool showOnWebsite = false;
   String groupKey = '';
   String websitePrice = ''; // empty = use selling price
-  List<Map<String, String>> websiteMedia = []; // [{type: image|video, url}]
+  // [{type: image|video, url, podium_id?, color_id?, offset?}]: a photo's podium,
+  // podium colour and shoe height (left out = the defaults from Website Settings).
+  List<Map<String, dynamic>> websiteMedia = [];
   List<String> tags = [];
 
   Product();
@@ -57,8 +59,14 @@ class Product {
     List media = product['website_media'] ?? [];
     websiteMedia = media
         .whereType<Map>()
-        .map((m) => {'type': (m['type'] ?? 'image').toString(), 'url': (m['url'] ?? '').toString()})
-        .where((m) => m['url']!.isNotEmpty)
+        .map((m) => <String, dynamic>{
+              'type': (m['type'] ?? 'image').toString(),
+              'url': (m['url'] ?? '').toString(),
+              if (m['podium_id'] != null) 'podium_id': m['podium_id'].toString(),
+              if (m['color_id'] != null) 'color_id': m['color_id'].toString(),
+              if (m['offset'] is num) 'offset': (m['offset'] as num).toDouble(),
+            })
+        .where((m) => (m['url'] as String).isNotEmpty)
         .toList();
     List tagList = product['tags'] ?? [];
     tags = tagList.map((e) => e.toString()).toList();

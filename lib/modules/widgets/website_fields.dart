@@ -6,7 +6,10 @@ import '../../utils/services/upload.dart';
 import '../../utils/widgets/searchable_dropdown.dart';
 import '../../utils/widgets/toast.dart';
 import '../models/product.dart';
+import '../models/website_settings.dart';
 import '../repository/product_repo.dart';
+import '../repository/website_settings_repo.dart';
+import 'podium_preview.dart';
 import 'select_label.dart';
 
 /// "Website" section of the product form: what customers see on the website.
@@ -35,6 +38,7 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
   List<String>? groupKeys;
   List<String> tagOptions = [];
   bool uploading = false;
+  WebsiteSettings? settings; // podiums and colours for website photos
 
   Product get p => widget.product;
 
@@ -47,6 +51,9 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
     repo.getWebsiteTags().then((t) {
       if (mounted) setState(() => tagOptions = t);
     });
+    WebsiteSettingsRepository().get().then((s) {
+      if (mounted) setState(() => settings = s);
+    }, onError: (_) {});
   }
 
   @override
@@ -84,6 +91,111 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
     } finally {
       if (mounted) setState(() => uploading = false);
     }
+  }
+
+  /// A website photo as the website shows it: on its podium, in its colour, at its height.
+  Widget _photo(Map<String, dynamic> m, double size) {
+    final img = Image.network(
+      m['url'] as String,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Colors.grey),
+    );
+    if (m['type'] == 'video') {
+      return Container(width: size, height: size, color: Colors.grey[300], child: const Icon(Icons.videocam));
+    }
+    final s = settings ?? WebsiteSettings(podiums: [], colors: []);
+    final r = s.resolve(m['podium_id'] as String?, m['color_id'] as String?, (m['offset'] as num?)?.toDouble());
+    return PodiumPreview(podium: r.podium, color: r.color, offset: r.offset, shoe: img, size: size);
+  }
+
+  /// Podium, colour and shoe height of website photo [i].
+  Future<void> _editPhoto(int i) async {
+    if (p.websiteMedia[i]['type'] == 'video') return;
+    final s = settings ?? WebsiteSettings(podiums: [], colors: []);
+    final m = Map<String, dynamic>.from(p.websiteMedia[i]);
+    final saved = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          void set(String key, Object? value) =>
+              setLocal(() => value == null ? m.remove(key) : m[key] = value);
+          final r = s.resolve(m['podium_id'] as String?, m['color_id'] as String?, (m['offset'] as num?)?.toDouble());
+          final defaultPodium = s.defaultPodium;
+          final defaultColour = s.defaultColor;
+          return AlertDialog(
+            title: const Text('Website photo'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipRRect(borderRadius: BorderRadius.circular(10), child: _photo(m, 240)),
+                  const SizedBox(height: 10),
+                  if (s.podiums.isEmpty)
+                    Text(
+                      'Podiums and colours are added in Website Settings (in the menu). Until then the website uses its cream cylinder.',
+                      style: TextStyle(color: Colors.grey[700], fontSize: 12),
+                    )
+                  else ...[
+                    DropdownButtonFormField<String>(
+                      initialValue: s.podium(m['podium_id'] as String?) == null ? '' : m['podium_id'] as String,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Podium'),
+                      items: [
+                        DropdownMenuItem(value: '', child: Text('Default (${defaultPodium?.name})')),
+                        for (final pod in s.podiums) DropdownMenuItem(value: pod.id, child: Text(pod.name)),
+                      ],
+                      onChanged: (v) => set('podium_id', v == '' ? null : v),
+                    ),
+                    DropdownButtonFormField<String>(
+                      initialValue: m['color_id'] == WebsiteSettings.originalColors
+                          ? WebsiteSettings.originalColors
+                          : (s.color(m['color_id'] as String?) == null ? '' : m['color_id'] as String),
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Podium colour'),
+                      items: [
+                        DropdownMenuItem(
+                          value: '',
+                          child: Text('Default (${defaultColour?.name ?? "podium's own colours"})'),
+                        ),
+                        const DropdownMenuItem(
+                          value: WebsiteSettings.originalColors,
+                          child: Text("Podium's own colours"),
+                        ),
+                        for (final c in s.colors)
+                          DropdownMenuItem(
+                            value: c.id,
+                            child: Row(
+                              children: [
+                                CircleAvatar(radius: 8, backgroundColor: c.color),
+                                const SizedBox(width: 8),
+                                Text(c.name),
+                              ],
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => set('color_id', v == '' ? null : v),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  HeightControl(
+                    value: r.offset,
+                    label: 'Shoe height',
+                    onMove: (by) => set('offset', (r.offset + by).clamp(-40, 40).toDouble()),
+                    onReset: m['offset'] == null ? null : () => set('offset', null),
+                    resetLabel: "Podium's height",
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(onPressed: () => Navigator.pop(ctx, m), child: const Text('Done')),
+            ],
+          );
+        },
+      ),
+    );
+    if (saved != null && mounted) setState(() => p.websiteMedia[i] = saved);
   }
 
   /// Moves the photo at [from] one place left (-1) or right (+1).
@@ -261,7 +373,7 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
           Text(
-            'Cut-out PNGs, shown on a podium. The website shows them first, then the normal photos.',
+            'Cut-out PNGs, shown on a podium. Tap a photo to choose its podium, colour and height. The website shows them first, then the normal photos.',
             style: TextStyle(color: Colors.grey[700], fontSize: 12),
           ),
           const SizedBox(height: 6),
@@ -291,18 +403,16 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
                             index: i,
                             child: Stack(
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    p.websiteMedia[i]['url']!,
-                                    width: 90,
-                                    height: 90,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Container(
-                                      width: 90,
-                                      height: 90,
-                                      color: Colors.grey[300],
-                                      child: const Icon(Icons.broken_image),
+                                GestureDetector(
+                                  onTap: () => _editPhoto(i),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: AppColors.border),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: _photo(p.websiteMedia[i], 90),
                                     ),
                                   ),
                                 ),

@@ -8,6 +8,7 @@ import '../../modules/screens/sales_report.dart';
 import '../../modules/screens/sales_insights.dart';
 import '../../modules/screens/website_orders.dart';
 import '../../modules/screens/website_posters.dart';
+import '../../modules/screens/website_settings.dart';
 import '../constants/app_constants.dart';
 import '/modules/screens/manage_products.dart';
 
@@ -23,5 +24,6 @@ Map<String, WidgetBuilder> getRoutes() {
     RouteConstants.salesInsights: (context) => const SalesInsightsScreen(),
     RouteConstants.websiteOrders: (context) => const WebsiteOrdersScreen(),
     RouteConstants.websitePosters: (context) => const WebsitePostersScreen(),
+    RouteConstants.websiteSettings: (context) => const WebsiteSettingsScreen(),
   };
 }

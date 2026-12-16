@@ -84,6 +84,7 @@ abstract class ApiUrls {
   static String adminProducts = '$baseUrl/admin/products';
   static String websitePosters = '$baseUrl/admin/posters';
   static String websiteFilters = '$baseUrl/public/filters';
+  static String websiteSettings = '$baseUrl/admin/website-settings';
   static String uploadPresign = '$baseUrl/admin/uploads/presign';
 }
 
@@ -97,6 +98,7 @@ abstract class RouteConstants {
   static String salesInsights = '/sales_insights';
   static String websiteOrders = '/website_orders';
   static String websitePosters = '/website_posters';
+  static String websiteSettings = '/website_settings';
   static String login = '/login';
 }
 
@@ -110,4 +112,5 @@ abstract class AppBarTitle {
   static String salesInsights = "Sales Insights";
   static String websiteOrders = "Website Orders";
   static String websitePosters = "Website Posters";
+  static String websiteSettings = "Website Settings";
 }
