@@ -50,7 +50,24 @@ class UploadDownload {
       throw Exception('Upload failed (${response.statusCode}). Try again.');
     }
 
-    // 3. Public link to the uploaded file.
-    return presign['file_url'] as String;
+    // 3. Public link to the uploaded file, once it can be opened.
+    final url = presign['file_url'] as String;
+    await _waitUntilReady(url);
+    return url;
+  }
+
+  /// UploadThing can take a moment to serve a file after the upload finishes.
+  /// Showing it before then gives a broken picture that stays broken, so wait
+  /// (up to ~15 seconds) until the link answers.
+  static Future<void> _waitUntilReady(String url) async {
+    for (int i = 0; i < 20; i++) {
+      try {
+        final res = await http.head(Uri.parse(url)).timeout(const Duration(seconds: 5));
+        if (res.statusCode == 200) return;
+      } catch (_) {
+        // not reachable yet: try again
+      }
+      await Future.delayed(const Duration(milliseconds: 750));
+    }
   }
 }

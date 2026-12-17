@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../config/theme/app_theme.dart';
 import '../../utils/services/upload.dart';
+import '../../utils/widgets/retry_image.dart';
 import '../../utils/widgets/searchable_dropdown.dart';
 import '../../utils/widgets/toast.dart';
 import '../models/product.dart';
@@ -95,11 +96,7 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
 
   /// A website photo as the website shows it: on its podium, in its colour, at its height.
   Widget _photo(Map<String, dynamic> m, double size) {
-    final img = Image.network(
-      m['url'] as String,
-      fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Colors.grey),
-    );
+    final img = RetryingNetworkImage(m['url'] as String, fit: BoxFit.contain);
     if (m['type'] == 'video') {
       return Container(width: size, height: size, color: Colors.grey[300], child: const Icon(Icons.videocam));
     }
