@@ -84,6 +84,7 @@ abstract class ApiUrls {
   static String adminProducts = '$baseUrl/admin/products';
   static String websitePosters = '$baseUrl/admin/posters';
   static String websiteFilters = '$baseUrl/public/filters';
+  static String publicProducts = '$baseUrl/public/products';
   static String websiteSettings = '$baseUrl/admin/website-settings';
   static String uploadPresign = '$baseUrl/admin/uploads/presign';
 }

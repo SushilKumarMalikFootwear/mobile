@@ -42,19 +42,44 @@ Color? hexToColor(String hex) {
   return Color(0xFF000000 | int.parse(h, radix: 16));
 }
 
+/// The product whose photo stands for a category on the website's home page.
+class CategoryPhoto {
+  final String category;
+  final String footwearId;
+  final Map? photo; // {name, image, podium} as shown now; null = hidden or sold out
+
+  CategoryPhoto({required this.category, required this.footwearId, this.photo});
+
+  factory CategoryPhoto.fromJSON(Map m) => CategoryPhoto(
+    category: (m['category'] ?? '').toString(),
+    footwearId: (m['footwear_id'] ?? '').toString(),
+    photo: m['photo'] is Map ? m['photo'] : null,
+  );
+
+  Map<String, dynamic> toJSON() => {'category': category, 'footwear_id': footwearId, 'photo': photo};
+}
+
 class WebsiteSettings {
   List<Podium> podiums;
   List<PodiumColor> colors;
   String? defaultPodiumId;
   String? defaultColorId;
+  List<CategoryPhoto> categoryPhotos;
 
-  WebsiteSettings({required this.podiums, required this.colors, this.defaultPodiumId, this.defaultColorId});
+  WebsiteSettings({
+    required this.podiums,
+    required this.colors,
+    this.defaultPodiumId,
+    this.defaultColorId,
+    List<CategoryPhoto>? categoryPhotos,
+  }) : categoryPhotos = categoryPhotos ?? [];
 
   factory WebsiteSettings.fromJSON(Map m) => WebsiteSettings(
     podiums: (m['podiums'] as List? ?? []).whereType<Map>().map(Podium.fromJSON).toList(),
     colors: (m['podium_colors'] as List? ?? []).whereType<Map>().map(PodiumColor.fromJSON).toList(),
     defaultPodiumId: m['default_podium_id']?.toString(),
     defaultColorId: m['default_color_id']?.toString(),
+    categoryPhotos: (m['category_photos'] as List? ?? []).whereType<Map>().map(CategoryPhoto.fromJSON).toList(),
   );
 
   Map<String, dynamic> toJSON() => {
@@ -62,7 +87,12 @@ class WebsiteSettings {
     'podium_colors': colors.map((c) => c.toJSON()).toList(),
     'default_podium_id': defaultPodiumId,
     'default_color_id': defaultColorId,
+    'category_photos': categoryPhotos.map((c) => c.toJSON()).toList(),
   };
+
+  /// The owner's choice for a category, or null (the website picks a photo).
+  CategoryPhoto? categoryPhoto(String category) =>
+      categoryPhotos.where((c) => c.category.toLowerCase() == category.toLowerCase()).firstOrNull;
 
   Podium? podium(String? id) => podiums.where((p) => p.id == id).firstOrNull;
   PodiumColor? color(String? id) => colors.where((c) => c.id == id).firstOrNull;

@@ -27,6 +27,40 @@ class WebsiteSettingsRepository {
     return _cached!;
   }
 
+  /// The categories customers can see on the website.
+  Future<List<String>> categories() async {
+    final res = await ApiClient.get(ApiUrls.websiteFilters);
+    if (res is Map && res['categories'] is List) return List<String>.from(res['categories']);
+    throw Exception("Can't load the categories. Try again.");
+  }
+
+  /// Products on the website in [category], those with website photos first:
+  /// {items: [card], page, pages}.
+  Future<Map> products(String category, {String search = '', int page = 1}) async {
+    final query = Uri(queryParameters: {
+      'category': category,
+      'photos': 'first',
+      'limit': '30',
+      'page': '$page',
+      if (search.trim().isNotEmpty) 'q': search.trim(),
+    }).query;
+    final res = await ApiClient.get('${ApiUrls.publicProducts}?$query');
+    if (res is Map && res['items'] is List) return res;
+    throw Exception("Can't load the products. Try again.");
+  }
+
+  /// The footwear_id behind a website product card (one colour).
+  Future<String> footwearIdOf(String cardId) async {
+    final res = await ApiClient.get('${ApiUrls.publicProducts}/${Uri.encodeComponent(cardId)}');
+    if (res is Map && res['product'] is Map) {
+      for (final c in res['product']['colors'] as List) {
+        final sizes = c['sizes'] as List;
+        if (c['id'] == cardId && sizes.isNotEmpty) return sizes.first['sku'].toString();
+      }
+    }
+    throw Exception("Can't open this product. Try again.");
+  }
+
   /// Saves all settings; returns them as saved (new items get their real ids).
   Future<WebsiteSettings> save(WebsiteSettings settings) async {
     final saved = WebsiteSettings.fromJSON(_check(await ApiClient.post(ApiUrls.websiteSettings, settings.toJSON())));

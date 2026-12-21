@@ -8,10 +8,12 @@ import '../../utils/services/upload.dart';
 import '../../utils/widgets/toast.dart';
 import '../models/website_settings.dart';
 import '../repository/website_settings_repo.dart';
+import '../widgets/category_photo_picker.dart';
 import '../widgets/drawer.dart';
 import '../widgets/podium_preview.dart';
 
-/// Website settings: the podiums (SVGs) and podium colours that website photos use.
+/// Website settings: category photos, and the podiums (SVGs) and podium colours
+/// that website photos use.
 /// Every change is saved straight away.
 class WebsiteSettingsScreen extends StatefulWidget {
   const WebsiteSettingsScreen({super.key});
@@ -25,6 +27,7 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
   final DrawerOptionList drawerList = DrawerOptionList();
 
   WebsiteSettings? settings;
+  List<String> categories = [];
   bool busy = false; // uploading or saving
   String? error;
 
@@ -41,8 +44,15 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
   Future<void> _load() async {
     setState(() => error = null);
     try {
-      final s = await repo.get(fresh: true);
-      if (mounted) setState(() => settings = s);
+      final (s, c) = await (repo.get(fresh: true), repo.categories()).wait;
+      if (mounted) {
+        setState(() {
+          settings = s;
+          categories = c;
+        });
+      }
+    } on ParallelWaitError catch (_) {
+      if (mounted) setState(() => error = "Can't reach the server. Try again.");
     } catch (e) {
       if (mounted) setState(() => error = _text(e));
     }
@@ -66,6 +76,64 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
     if (!mounted) return;
     setState(() => busy = false);
     createToast(message, context);
+  }
+
+  // ---------- Category photos ----------
+
+  Future<void> _chooseCategoryPhoto(String category) async {
+    final id = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => CategoryPhotoPicker(category: category)),
+    );
+    if (id == null) return;
+    await _change((s) {
+      _dropCategoryPhoto(s, category);
+      s.categoryPhotos.add(CategoryPhoto(category: category, footwearId: id));
+    }, 'Photo saved for $category');
+  }
+
+  void _dropCategoryPhoto(WebsiteSettings s, String category) =>
+      s.categoryPhotos.removeWhere((c) => c.category.toLowerCase() == category.toLowerCase());
+
+  Widget _categoryTile(WebsiteSettings s, String category) {
+    final chosen = s.categoryPhoto(category);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: CatalogPhoto(image: chosen?.photo?['image'] as String?, podium: chosen?.photo?['podium'], size: 64),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(category, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  chosen == null
+                      ? 'Automatic'
+                      : chosen.photo?['name']?.toString() ??
+                            'The chosen product is hidden or sold out, so the website picks a photo.',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+          if (chosen != null)
+            IconButton(
+              onPressed: busy ? null : () => _change((x) => _dropCategoryPhoto(x, category), '$category is automatic again'),
+              icon: const Icon(Icons.close),
+              tooltip: 'Back to automatic',
+            ),
+          TextButton(
+            onPressed: busy ? null : () => _chooseCategoryPhoto(category),
+            child: Text(chosen == null ? 'Choose' : 'Change'),
+          ),
+        ],
+      ),
+    );
   }
 
   // ---------- Podiums ----------
@@ -353,6 +421,13 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 40),
       children: [
+        _section(
+          icon: Icons.category_outlined,
+          title: 'Category photos',
+          help: 'Choose which product\'s photo stands for each category on the home page. '
+              'Automatic uses the first product in stock.',
+          children: [for (final c in categories) _categoryTile(s, c)],
+        ),
         _section(
           icon: Icons.view_in_ar_outlined,
           title: 'Podiums',
