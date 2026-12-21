@@ -10,8 +10,8 @@ class WebsiteOrdersPage {
 }
 
 class WebsiteOrdersRepository {
-  Future<WebsiteOrdersPage> list({String? status, String? search, int page = 1}) async {
-    final params = <String, String>{'page': '$page', 'limit': '30'};
+  Future<WebsiteOrdersPage> list({String? status, String? search, int page = 1, int limit = 30}) async {
+    final params = <String, String>{'page': '$page', 'limit': '$limit'};
     if (status != null) params['status'] = status;
     if (search != null && search.trim().isNotEmpty) params['q'] = search.trim();
     final url = Uri.parse(ApiUrls.websiteOrders).replace(queryParameters: params).toString();

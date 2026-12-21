@@ -6,6 +6,7 @@ import 'config/constants/app_constants.dart';
 import 'config/theme/app_theme.dart';
 import '/config/routes/routes.dart';
 import 'utils/services/auth_service.dart';
+import 'utils/services/order_alerts.dart';
 import 'utils/services/startup.dart';
 
 void main() async {
@@ -29,6 +30,8 @@ void main() async {
           : RouteConstants.login,
     ),
   );
+  await WidgetsBinding.instance.endOfFrame; // a tapped notification opens a screen
+  await OrderAlerts.start();
 }
 
 class MyApp extends StatelessWidget {

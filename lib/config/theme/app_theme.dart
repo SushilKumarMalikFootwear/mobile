@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../modules/widgets/new_orders_badge.dart';
+
 /// App look: clean white surfaces with a glossy blue accent.
 /// Every screen picks these up from MaterialApp's theme, so colours and
 /// shapes are changed here rather than in individual widgets.
@@ -75,6 +77,11 @@ abstract class AppTheme {
         ),
         iconTheme: IconThemeData(color: Colors.white),
         actionsIconTheme: IconThemeData(color: Colors.white),
+      ),
+      // The menu button on every screen shows how many new orders are waiting.
+      actionIconTheme: ActionIconThemeData(
+        drawerButtonIconBuilder: (_) =>
+            const NewOrdersBadge(child: Icon(Icons.menu)),
       ),
 
       cardTheme: CardThemeData(

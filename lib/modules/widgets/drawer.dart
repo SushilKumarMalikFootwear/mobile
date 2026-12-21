@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../config/constants/app_constants.dart';
 import '../../config/theme/app_theme.dart';
 import '../../utils/services/auth_service.dart';
+import '../../utils/services/order_alerts.dart';
 import '../models/drawer_option.dart';
+import 'new_orders_badge.dart';
 
 class MyDrawer extends StatelessWidget {
   final String userid;
@@ -53,7 +55,9 @@ class MyDrawer extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) AuthService.logout();
+    if (ok != true) return;
+    await OrderAlerts.loggingOut();
+    AuthService.logout();
   }
 
   @override
@@ -132,6 +136,10 @@ class MyDrawer extends StatelessWidget {
             itemBuilder: (context, index) {
               final option = drawerOptions[index];
               final active = option.isActive;
+              final icon = Icon(
+                _iconFor(option.route),
+                color: active ? AppColors.blue : AppColors.textMuted,
+              );
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Material(
@@ -141,10 +149,9 @@ class MyDrawer extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    leading: Icon(
-                      _iconFor(option.route),
-                      color: active ? AppColors.blue : AppColors.textMuted,
-                    ),
+                    leading: option.route == RouteConstants.websiteOrders
+                        ? NewOrdersBadge(child: icon)
+                        : icon,
                     title: Text(
                       option.name,
                       style: TextStyle(

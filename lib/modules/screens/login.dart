@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/constants/app_constants.dart';
 import '../../config/theme/app_theme.dart';
 import '../../utils/services/auth_service.dart';
+import '../../utils/services/order_alerts.dart';
 import '../../utils/services/startup.dart';
 
 enum _Step { login, code, signup, signupCode, forgot, reset }
@@ -64,6 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loggedIn() async {
     setState(() => busy = true);
     await Startup.loadAppData();
+    OrderAlerts.loggedIn(); // may ask to allow notifications; the app opens meanwhile
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(
       context,

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/constants/app_constants.dart';
 import '../../config/constants/drawer_options_list.dart';
+import '../../utils/services/order_alerts.dart';
 import '../../utils/widgets/toast.dart';
 import '../models/website_order.dart';
 import '../repository/website_orders_repo.dart';
@@ -41,7 +42,19 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
   @override
   void initState() {
     super.initState();
+    OrderAlerts.newOrders.addListener(_onNewOrders);
     _load();
+  }
+
+  @override
+  void dispose() {
+    OrderAlerts.newOrders.removeListener(_onNewOrders);
+    super.dispose();
+  }
+
+  /// An order came in (or was handled elsewhere) while this screen is open.
+  void _onNewOrders() {
+    if (!loading && OrderAlerts.newOrders.value != (counts['NEW'] ?? 0)) _load();
   }
 
   Future<void> _load({bool more = false}) async {
@@ -67,6 +80,7 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
         total = res.total;
         counts = res.byStatus;
       });
+      OrderAlerts.setCount(counts['NEW'] ?? 0);
     } catch (e) {
       if (mounted)
         setState(() => error = e.toString().replaceFirst('Exception: ', ''));
@@ -114,6 +128,7 @@ class _WebsiteOrdersScreenState extends State<WebsiteOrdersScreen> {
         newStatus,
         note: noteCtrl.text.trim(),
       );
+      if (newStatus != 'NEW') OrderAlerts.clear(order.orderNo);
       if (!mounted) return;
       createToast(
         '${order.orderNo} marked ${WebsiteOrder.statusLabels[newStatus]}',
