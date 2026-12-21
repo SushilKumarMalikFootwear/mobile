@@ -6,22 +6,31 @@ import 'package:mime/mime.dart';
 import 'package:path/path.dart' as path;
 import '../../config/constants/app_constants.dart';
 import 'api_client.dart';
+import 'photo_shrink.dart';
 
 /// Uploads photos and videos to UploadThing.
 ///
 /// The app never holds the UploadThing key: it asks the backend (as the
 /// logged-in admin) for a one-time upload link, then sends the file there.
 class UploadDownload {
-  /// Uploads a picked file and returns its public URL.
-  /// Throws an Exception with a readable message if it fails.
-  static Future<String> uploadFile(XFile file) async {
+  /// Makes a picked photo smaller (see [shrinkPhoto]), uploads it and returns
+  /// its public URL. Throws an Exception with a readable message if it fails.
+  static Future<String> uploadPhoto(XFile file) async {
     final bytes = await file.readAsBytes();
     final fileName = path.basename(file.name.isNotEmpty ? file.name : file.path);
+    final small = await shrinkPhoto(bytes);
+    if (small != null) {
+      return uploadBytes(
+        small,
+        '${path.basenameWithoutExtension(fileName)}.webp',
+        'image/webp',
+      );
+    }
     final mimeType = file.mimeType ?? lookupMimeType(fileName) ?? 'image/jpeg';
     return uploadBytes(bytes, fileName, mimeType);
   }
 
-  /// Same as [uploadFile], for a file that is only in memory.
+  /// Uploads a file that is in memory, exactly as it is.
   static Future<String> uploadBytes(Uint8List bytes, String fileName, String mimeType) async {
 
     // 1. Ask the backend for a one-time upload link.

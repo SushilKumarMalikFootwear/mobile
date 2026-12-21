@@ -80,8 +80,8 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
       createToast('Up to $maxMedia website photos per product.', context);
       return;
     }
-    // Uploaded exactly as picked: PNG cut-outs must keep their transparency,
-    // because the website draws the podium behind them.
+    // Picked at full size; uploadPhoto shrinks it and keeps cut-outs
+    // see-through, because the website draws the podium behind them.
     final file = await picker.pickImage(source: ImageSource.gallery);
     if (file == null) return;
     final bytes = await file.readAsBytes();
@@ -90,7 +90,7 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
     if (onPodium == null || !mounted) return; // cancelled: nothing is uploaded
     setState(() => uploading = true);
     try {
-      final url = await UploadDownload.uploadFile(file);
+      final url = await UploadDownload.uploadPhoto(file);
       p.websiteMedia.add({'type': 'image', 'url': url, if (!onPodium) 'podium': false});
     } catch (e) {
       if (mounted)

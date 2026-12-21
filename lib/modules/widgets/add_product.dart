@@ -202,7 +202,7 @@ class _AddProductState extends State<AddProduct> {
       image = await _picker.pickImage(source: ImageSource.gallery);
       if (image != null) {
         try {
-          final String shot = await UploadDownload.uploadFile(image!);
+          final String shot = await UploadDownload.uploadPhoto(image!);
           photoNumber == 1
               ? firstPhotoUrl.text = shot
               : secondPhotoUrl.text = shot;
