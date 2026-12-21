@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -82,10 +84,14 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
     // because the website draws the podium behind them.
     final file = await picker.pickImage(source: ImageSource.gallery);
     if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final onPodium = await _askPodium(bytes);
+    if (onPodium == null || !mounted) return; // cancelled: nothing is uploaded
     setState(() => uploading = true);
     try {
       final url = await UploadDownload.uploadFile(file);
-      p.websiteMedia.add({'type': 'image', 'url': url});
+      p.websiteMedia.add({'type': 'image', 'url': url, if (!onPodium) 'podium': false});
     } catch (e) {
       if (mounted)
         createToast(e.toString().replaceFirst('Exception: ', ''), context);
@@ -94,18 +100,89 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
     }
   }
 
-  /// A website photo as the website shows it: on its podium, in its colour, at its height.
+  /// Asks how the website should show a new photo, with a preview of both ways.
+  /// True: on a podium, false: without one, null: cancelled.
+  Future<bool?> _askPodium(Uint8List bytes) {
+    final s = settings ?? WebsiteSettings(podiums: [], colors: []);
+    final r = s.resolve(null, null, null);
+    Widget option(BuildContext ctx, bool value, String label, Widget preview) => InkWell(
+      onTap: () => Navigator.pop(ctx, value),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            preview,
+            const SizedBox(height: 8),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Show this photo on a podium?'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  option(
+                    ctx,
+                    true,
+                    'With podium',
+                    PodiumPreview(
+                      podium: r.podium,
+                      color: r.color,
+                      offset: r.offset,
+                      shoe: Image.memory(bytes, fit: BoxFit.contain),
+                      size: 120,
+                    ),
+                  ),
+                  option(ctx, false, 'No podium', _plain(Image.memory(bytes, fit: BoxFit.contain), 120)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Tap one. You can change it later by tapping the photo.',
+                style: TextStyle(color: Colors.grey[700], fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel'))],
+      ),
+    );
+  }
+
+  /// A photo without a podium.
+  Widget _plain(Widget img, double size) =>
+      Container(width: size, height: size, color: Colors.white, child: img);
+
+  /// A website photo as the website shows it: on its podium, in its colour, at its
+  /// height, or on its own when the podium is switched off.
   Widget _photo(Map<String, dynamic> m, double size) {
     final img = RetryingNetworkImage(m['url'] as String, fit: BoxFit.contain);
     if (m['type'] == 'video') {
       return Container(width: size, height: size, color: Colors.grey[300], child: const Icon(Icons.videocam));
     }
+    if (m['podium'] == false) return _plain(img, size);
     final s = settings ?? WebsiteSettings(podiums: [], colors: []);
     final r = s.resolve(m['podium_id'] as String?, m['color_id'] as String?, (m['offset'] as num?)?.toDouble());
     return PodiumPreview(podium: r.podium, color: r.color, offset: r.offset, shoe: img, size: size);
   }
 
-  /// Podium, colour and shoe height of website photo [i].
+  /// Podium (or none), colour and shoe height of website photo [i].
   Future<void> _editPhoto(int i) async {
     if (p.websiteMedia[i]['type'] == 'video') return;
     final s = settings ?? WebsiteSettings(podiums: [], colors: []);
@@ -117,6 +194,7 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
           void set(String key, Object? value) =>
               setLocal(() => value == null ? m.remove(key) : m[key] = value);
           final r = s.resolve(m['podium_id'] as String?, m['color_id'] as String?, (m['offset'] as num?)?.toDouble());
+          final onPodium = m['podium'] != false;
           final defaultPodium = s.defaultPodium;
           final defaultColour = s.defaultColor;
           return AlertDialog(
@@ -127,7 +205,15 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
                 children: [
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: _photo(m, 240)),
                   const SizedBox(height: 10),
-                  if (s.podiums.isEmpty)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Show on a podium'),
+                    value: onPodium,
+                    onChanged: (v) => set('podium', v ? null : false),
+                  ),
+                  if (!onPodium)
+                    const SizedBox.shrink()
+                  else if (s.podiums.isEmpty)
                     Text(
                       'Podiums and colours are added in Website Settings (in the menu). Until then the website uses its cream cylinder.',
                       style: TextStyle(color: Colors.grey[700], fontSize: 12),
@@ -173,14 +259,16 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
                       onChanged: (v) => set('color_id', v == '' ? null : v),
                     ),
                   ],
-                  const SizedBox(height: 10),
-                  HeightControl(
-                    value: r.offset,
-                    label: 'Shoe height',
-                    onMove: (by) => set('offset', (r.offset + by).clamp(-40, 40).toDouble()),
-                    onReset: m['offset'] == null ? null : () => set('offset', null),
-                    resetLabel: "Podium's height",
-                  ),
+                  if (onPodium) ...[
+                    const SizedBox(height: 10),
+                    HeightControl(
+                      value: r.offset,
+                      label: 'Shoe height',
+                      onMove: (by) => set('offset', (r.offset + by).clamp(-40, 40).toDouble()),
+                      onReset: m['offset'] == null ? null : () => set('offset', null),
+                      resetLabel: "Podium's height",
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -370,7 +458,7 @@ class _WebsiteFieldsState extends State<WebsiteFields> {
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
           Text(
-            'Cut-out PNGs, shown on a podium. Tap a photo to choose its podium, colour and height. The website shows them first, then the normal photos.',
+            'Shown on a podium or without one: you choose when you add the photo. Tap a photo to change it, or its podium, colour and height. The website shows them first, then the normal photos.',
             style: TextStyle(color: Colors.grey[700], fontSize: 12),
           ),
           const SizedBox(height: 6),

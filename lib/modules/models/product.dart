@@ -23,7 +23,8 @@ class Product {
   bool showOnWebsite = false;
   String groupKey = '';
   String websitePrice = ''; // empty = use selling price
-  // [{type: image|video, url, podium_id?, color_id?, offset?}]: a photo's podium,
+  // [{type: image|video, url, podium?, podium_id?, color_id?, offset?}]:
+  // podium false = shown without a podium. The rest: a photo's podium,
   // podium colour and shoe height (left out = the defaults from Website Settings).
   List<Map<String, dynamic>> websiteMedia = [];
   List<String> tags = [];
@@ -62,6 +63,7 @@ class Product {
         .map((m) => <String, dynamic>{
               'type': (m['type'] ?? 'image').toString(),
               'url': (m['url'] ?? '').toString(),
+              if (m['podium'] == false) 'podium': false,
               if (m['podium_id'] != null) 'podium_id': m['podium_id'].toString(),
               if (m['color_id'] != null) 'color_id': m['color_id'].toString(),
               if (m['offset'] is num) 'offset': (m['offset'] as num).toDouble(),
