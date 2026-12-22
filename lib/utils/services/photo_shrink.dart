@@ -18,7 +18,44 @@ const _targetBytes = 200 * 1024;
 /// Returns null when the photo should be uploaded as it is: already small, or
 /// a format that can't be read here (HEIC) or may be animated (GIF).
 /// Runs in the background so the app doesn't freeze (except in a browser).
-Future<Uint8List?> shrinkPhoto(Uint8List bytes) => compute(shrinkPhotoNow, bytes);
+Future<Uint8List?> shrinkPhoto(Uint8List bytes) =>
+    compute(shrinkPhotoNow, bytes);
+
+/// Longest side of the small copy the website shows on product cards and
+/// category tiles: sharp on a phone's card (about 500 screen dots), a tenth
+/// of the full photo's size.
+const cardPhotoSide = 600;
+
+/// The small card copy of a photo (WebP), or null when the photo is already
+/// that small or can't be read here.
+Future<Uint8List?> cardCopy(Uint8List bytes) => compute(cardCopyNow, bytes);
+
+/// The work itself; use [cardCopy] in the app.
+Uint8List? cardCopyNow(Uint8List bytes) {
+  img.Image? photo;
+  try {
+    final decoder = img.findDecoderForData(bytes);
+    if (decoder == null || decoder is img.GifDecoder) return null;
+    photo = decoder.decode(bytes);
+  } catch (_) {
+    return null;
+  }
+  if (photo == null || photo.numFrames > 1) return null;
+  final longest = math.max(photo.width, photo.height);
+  if (longest <= cardPhotoSide) return null;
+
+  photo = img.bakeOrientation(photo);
+  photo = photo.convert(format: img.Format.uint8, numChannels: 4);
+  final seeThrough = photo.any((p) => p.a < 255);
+  final scale = cardPhotoSide / longest;
+  photo = _resize(
+    photo,
+    math.max(1, (photo.width * scale).round()),
+    math.max(1, (photo.height * scale).round()),
+  );
+  if (!seeThrough) photo = photo.convert(numChannels: 3);
+  return _webp(photo, 80);
+}
 
 /// The work itself; use [shrinkPhoto] in the app.
 Uint8List? shrinkPhotoNow(Uint8List bytes) {

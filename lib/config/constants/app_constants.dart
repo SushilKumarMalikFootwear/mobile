@@ -89,6 +89,7 @@ abstract class ApiUrls {
   static String publicProducts = '$baseUrl/public/products';
   static String websiteSettings = '$baseUrl/admin/website-settings';
   static String uploadPresign = '$baseUrl/admin/uploads/presign';
+  static String photoThumbs = '$baseUrl/admin/photo-thumbs';
 }
 
 abstract class RouteConstants {
